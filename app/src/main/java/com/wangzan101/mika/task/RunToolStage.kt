@@ -31,8 +31,17 @@ import java.io.File
 import com.wangzan101.mika.core.assembly.toolDispatcher
 import com.wangzan101.mika.core.assembly.pagePacing
 import com.wangzan101.mika.core.cap.web.WEB
+import com.wangzan101.mika.core.cap.photosearch.PHOTO_SEARCH
+import com.wangzan101.mika.photosearch.AndroidPhotoSearch
 
 private const val DEVICE_FILES_CAPABILITY = "device_files"
+
+/// 与核心 TaskTools.photoSearch 相同的条件:机主手机任务才给
+internal fun allowsPhotoSearch(runSpec: RunSpec): Boolean {
+    val capabilities = runSpec.capabilities
+    return runSpec.provenance.ownerTask && runSpec.provenance.origin != RunOrigin.Child &&
+        !runSpec.readOnly && (capabilities == null || PHOTO_SEARCH in capabilities)
+}
 
 /** 与核心 TaskTools.phoneFiles 相同的条件:只有机主主任务能拿到设备文件,子任务、群聊、MCP、只读运行都不给。 */
 internal fun allowsDeviceFiles(runSpec: RunSpec): Boolean {
@@ -154,6 +163,8 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
             resolveWorkspace = { workspaceKey }, conversationIdFor = { conversationId })
     } else null
     val folders = if (allowsFolderGrants(sandbox.status(), runSpec)) sandbox.folderFiles as? GrantedFolderFiles else null
+    // 端侧照片语义检索:和设备文件同一门槛,机主手机任务才给;没装本地模型时工具直接报 model_missing
+    val photoSearch = if (allowsPhotoSearch(runSpec)) AndroidPhotoSearch(service) else null
     // 相册里找到的文件复制进工作区:读媒体同一项权限,定时、渠道任务也能用
     val mediaImports = deviceImports ?: if (!runSpec.readOnly) {
         DeviceWorkspaceImports(SandboxDirs(service), sandbox::freeBytes, DeviceImportStore.get(service),
@@ -199,6 +210,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         deviceFiles = deviceImports?.takeIf { allowsDeviceFiles(runSpec) }?.let { imports ->
             AndroidDeviceFiles(phoneServices.hub, com.wangzan101.mika.settings.DeviceDirectoryStore.get(service), imports, folders)
         },
+        photoSearch = photoSearch,
         audio = audioPort,
         image = imagePort,
         // 存相册由用户在对话里说，不另外确认；张数内部固定

@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.nio.file.Files
 import java.io.InputStream
 
 /**
@@ -23,7 +24,7 @@ class MarkdownPlainUserTextEscapeReproTest {
             ),
             assets = emptyList(),
         )
-        val root = createTempDir()
+        val root = Files.createTempDirectory("mika-test").toFile()
         try {
             MarkdownExportBackend().render(document, Reader, DirectoryExportSink(root)) {}
             val text = File(root, "document.md").readText()

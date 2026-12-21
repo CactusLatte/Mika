@@ -8,6 +8,8 @@ import com.wangzan101.mika.core.screen.uistate.AppCopy
 import com.wangzan101.mika.core.screen.uistate.AppWait
 import com.wangzan101.mika.core.screen.uistate.ScreenCheck
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
+import com.wangzan101.mika.core.screen.uistate.SkipScan
+import com.wangzan101.mika.core.screen.uistate.SplashMemory
 import com.wangzan101.mika.core.screen.uistate.SystemAction
 import com.wangzan101.mika.core.screen.uistate.SystemActionResult
 import com.wangzan101.mika.core.screen.uistate.SystemCommandResult
@@ -101,6 +103,12 @@ class LazyWebPort(private val create: suspend () -> WebPort) : WebPort {
     override val canShareAudio: Boolean get() = port?.canShareAudio ?: false
     override suspend fun shareAudio(packageName: String, path: String, text: String?): ActionResult =
         port?.shareAudio(packageName, path, text) ?: ActionResult.Failed("unsupported")
+    override val canShareImage: Boolean get() = port?.canShareImage ?: false
+    override suspend fun shareImage(packageName: String, path: String, text: String?): ActionResult =
+        port?.shareImage(packageName, path, text) ?: ActionResult.Failed("unsupported")
+    override val canShareVideo: Boolean get() = port?.canShareVideo ?: false
+    override suspend fun shareVideo(packageName: String, path: String, text: String?): ActionResult =
+        port?.shareVideo(packageName, path, text) ?: ActionResult.Failed("unsupported")
     override suspend fun systemAction(action: SystemAction): SystemActionResult =
         port?.systemAction(action) ?: SystemActionResult(ActionResult.Failed("unsupported"))
     override suspend fun bulkCalendarInsert(events: List<SystemAction.AddCalendarEvent>): SystemActionResult =
@@ -108,6 +116,7 @@ class LazyWebPort(private val create: suspend () -> WebPort) : WebPort {
     override suspend fun setWheel(ref: String, snapshotId: String, value: String): WheelOutcome =
         port?.setWheel(ref, snapshotId, value) ?: WheelOutcome(false, null, null, 0, "none", error = "unsupported")
     override suspend fun waitStable(timeoutMs: Long) = port?.waitStable(timeoutMs) ?: true
+    override suspend fun uiRevision(): Long? = port?.uiRevision()
     override suspend fun awaitChange(timeoutMs: Long): Boolean = port?.awaitChange(timeoutMs) ?: super.awaitChange(timeoutMs)
     override suspend fun waitFor(condition: String, value: String?, timeoutMs: Long): Boolean =
         port?.waitFor(condition, value, timeoutMs) ?: false
@@ -120,8 +129,16 @@ class LazyWebPort(private val create: suspend () -> WebPort) : WebPort {
     override suspend fun otherProfiles(): Map<String, List<String>> = port?.otherProfiles().orEmpty()
     override suspend fun appCopies(): List<AppCopy> = port?.appCopies().orEmpty()
     override val afterTask: AfterTaskMarks? get() = port?.afterTask
+    override suspend fun takeUserApp(): ActionResult = port?.takeUserApp() ?: ActionResult.Failed("unsupported")
+    override suspend fun presentToUser(): ActionResult = port?.presentToUser() ?: ActionResult.Failed("unsupported")
     override suspend fun checkScreen(): ScreenCheck? = port?.checkScreen()
     override suspend fun isProtected() = port?.isProtected() ?: false
+    override suspend fun skipScan(thorough: Boolean, ids: List<String>): SkipScan? = port?.skipScan(thorough, ids)
+    override val splashMemory: SplashMemory get() = port?.splashMemory ?: SplashMemory.None
+    override suspend fun pageContent(cap: Int): Int? = port?.pageContent(cap)
+    override suspend fun clickSkip(key: Int): Boolean = port?.clickSkip(key) ?: false
+    override suspend fun tapSkip(x: Int, y: Int): Boolean = port?.tapSkip(x, y) ?: false
+    override fun uiChanges(): kotlinx.coroutines.flow.Flow<Unit> = port?.uiChanges() ?: kotlinx.coroutines.flow.emptyFlow()
     override suspend fun frameGrid() = port?.frameGrid()
     override suspend fun readPage(maxChars: Int, offset: Int, scrollLazy: Boolean): PageText =
         port?.readPage(maxChars, offset, scrollLazy) ?: PageText("", "", "", emptyList(), emptyList(), false, null)

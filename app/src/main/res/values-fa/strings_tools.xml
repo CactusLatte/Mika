@@ -110,4 +110,5 @@
     <string name="tool_task_memory_timeline">خواندن مرحله‌های یک کار گذشته</string>
     <string name="tool_task_memory_step">خواندن یک مرحله از کار گذشته</string>
     <string name="tool_update_directory_description">به‌روزرسانی توضیح پوشه</string>
+    <string name="tool_search_media">جستجوی عکس</string>
 </resources>

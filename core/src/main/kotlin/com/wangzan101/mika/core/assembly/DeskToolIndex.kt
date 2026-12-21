@@ -48,6 +48,7 @@ object DeskToolIndex {
         "device_files" to "Device folders (folders the user granted)",
         "channel_owner" to "Owner chat push: WeChat / Telegram / Discord / Slack (only when the task is asked to send to the user)",
         "skydive" to "ChatGPT Skydive (hands phone-screen work to the user's ChatGPT Skydive; only when signed in)",
+        "photo_search" to "Photo search (on-device semantic photo search)",
     )
 
     /** 整段索引;第一次用到时生成,之后逐字节一样。给别的模块用,所以是公开的。 */

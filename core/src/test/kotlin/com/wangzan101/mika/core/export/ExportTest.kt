@@ -19,6 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.nio.file.Files
 import java.io.InputStream
 import java.util.zip.ZipFile
 
@@ -85,7 +86,7 @@ class ExportTest {
     }
 
     @Test fun markdownContainsStructuredContent() = kotlinx.coroutines.runBlocking {
-        val root = createTempDir()
+        val root = Files.createTempDirectory("mika-test").toFile()
         try {
             MarkdownExportBackend(labels).render(doc(ExportContent(includeToolSteps = true, includeModel = true)), Reader, DirectoryExportSink(root)) {}
             val text = File(root, "document.md").readText()
@@ -104,7 +105,7 @@ class ExportTest {
     }
 
     @Test fun jsonContainsStableBlockTypes() = kotlinx.coroutines.runBlocking {
-        val root = createTempDir()
+        val root = Files.createTempDirectory("mika-test").toFile()
         try {
             JsonExportBackend().render(doc(ExportContent(includeToolSteps = true)), Reader, DirectoryExportSink(root)) {}
             val rootJson = Json.parseToJsonElement(File(root, "document.json").readText()).jsonObject
@@ -167,7 +168,7 @@ class ExportTest {
     }
 
     @Test fun unicodeAssetNamesFitFilesystemLimitsAndKeepTheirExtension() {
-        val root = createTempDir()
+        val root = Files.createTempDirectory("mika-test").toFile()
         try {
             val name = ExportNames.safeFileName("界".repeat(120) + ".txt")
             File(root, name).writeText("asset")
@@ -197,8 +198,8 @@ class ExportTest {
     }
 
     @Test fun packageWritesManifestAndZip() {
-        val root = createTempDir()
-        val out = createTempDir()
+        val root = Files.createTempDirectory("mika-test").toFile()
+        val out = Files.createTempDirectory("mika-test").toFile()
         try {
             File(root, "assets").mkdirs()
             File(root, "document.md").writeText("# hi")
@@ -228,8 +229,8 @@ class ExportTest {
     }
 
     @Test fun singleFilePackageCopiesTheOnlyDocument() {
-        val root = createTempDir()
-        val out = createTempDir()
+        val root = Files.createTempDirectory("mika-test").toFile()
+        val out = Files.createTempDirectory("mika-test").toFile()
         try {
             File(root, "document.md").writeText("# hi")
             assertTrue(ExportPackage.copySingle(root, File(out, "x.md")))
@@ -253,7 +254,7 @@ class ExportTest {
     }
 
     @Test fun markdownEscapesUntrustedFields() = kotlinx.coroutines.runBlocking {
-        val root = createTempDir()
+        val root = Files.createTempDirectory("mika-test").toFile()
         try {
             val asset = ExportAsset(
                 "a", AssetKind.Image, "x](javascript:alert(1)).jpg", "image/jpeg", 1,
@@ -349,7 +350,7 @@ class ExportTest {
         val document = ExportDocumentBuilder(source, labels, "test", "en") { 1L }.build(
             "c1", "t", ExportSelection("c1"), ExportContent(),
         )
-        val root = createTempDir()
+        val root = Files.createTempDirectory("mika-test").toFile()
         try {
             MarkdownExportBackend(labels).render(document, Reader, DirectoryExportSink(root)) {}
             val text = File(root, "document.md").readText()

@@ -1,6 +1,8 @@
 package com.wangzan101.mika.core.cap.sandbox
 
+import com.wangzan101.mika.core.tool.ToolDef
 import com.wangzan101.mika.core.tool.okObj
+import com.wangzan101.mika.core.tool.str
 import com.wangzan101.mika.core.tool.fail
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.tool.SubActions
@@ -13,6 +15,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
@@ -770,6 +773,31 @@ internal class SandboxTools(
     private fun sandboxPathOf(base: String, root: Path, p: Path): String {
         if (p == root) return base
         return "$base/" + p.relativeTo(root).joinToString("/") { it.name }
+    }
+
+    /// 把字节写入工作区相对路径,返回绝对沙箱路径;越界抛错。
+    internal suspend fun writeBytes(ws: String, rel: String, bytes: ByteArray): String {
+        val t = resolve(ws, rel, write = true) ?: throw SandboxError("invalid_path", "outside workspace", false)
+        withContext(Dispatchers.IO) {
+            sandbox.files.openWrite(t.root, t.rel, true).use { g ->
+                g.write(bytes)
+                g.currentSize()
+            }
+        }
+        return t.path
+    }
+
+    /// 把工作区里的文件放进对话卡片,返回卡片显示的名字;失败返回 null。
+    internal suspend fun handIntoConversation(path: String, name: String?, ws: String): String? {
+        val a = Args(
+            ToolDef("share_file", "share", mapOf("path" to str("path"), "name" to str("name"))),
+            buildJsonObject {
+                put("path", path)
+                name?.takeIf { it.isNotEmpty() }?.let { put("name", it) }
+            },
+        )
+        val r = shareFile(a, ws)
+        return r.content["shown"]?.jsonPrimitive?.content
     }
 
     internal suspend fun shareFile(a: Args, ws: String): ToolExecution {

@@ -79,6 +79,7 @@ class ToolLabels(tools: () -> ToolIndex = ::knownTools, legacy: () -> LegacyName
             Verb.SearchDeviceFiles to R.string.tool_search_device_files,
             Verb.CopyDeviceFile to R.string.tool_copy_device_file,
             Verb.CopyMediaToWorkspace to R.string.tool_copy_media,
+            Verb.SearchLocalMedia to R.string.tool_search_media,
             Verb.RunCommand to R.string.tool_process_files,
             Verb.RunBundledScript to R.string.tool_run_script,
             Verb.ReadFile to R.string.tool_read_file,

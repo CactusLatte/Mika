@@ -131,7 +131,8 @@ class AppAccessScreenPortTest {
         }
     }
 
-    private fun portMembers(): List<Method> = ScreenPort::class.java.methods.filter { it.name !in OWN }
+    /** 端口成员:跳过编译器合成的桥接方法(`$suspendImpl`/`$jd`,Kotlin 2.3 起默认方法的这些辅助直接贴在接口类上)。 */
+    private fun portMembers(): List<Method> = ScreenPort::class.java.methods.filter { it.name !in OWN && !it.name.contains('$') }
 
     /** 什么都只记下名字的端口;读屏给一屏前台是 bank 的。 */
     private fun recordingPort(reached: MutableSet<String>): ScreenPort =
@@ -157,6 +158,8 @@ class AppAccessScreenPortTest {
                 List::class.java -> emptyList<Any>()
                 SystemAction::class.java -> SystemAction.ShowAlarms
                 Continuation::class.java -> Continuation<Any?>(EmptyCoroutineContext) {}
+                // 接口默认方法生成 $suspendImpl(port, ...) 静态辅助,第一个参数是端口实例
+                ScreenPort::class.java -> screen
                 else -> error("no sample for ${t.name} in ${m.name}: add one")
             }
         }

@@ -34,10 +34,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.cap.sandbox.SharedFile
@@ -313,8 +315,12 @@ internal fun TextLink(text: String, onClick: () -> Unit) {
 internal fun FileCards(files: List<SharedFile>) {
     val context = LocalContext.current
     val c = MikaTheme.colors
+    // 照片直接铺缩略图格子(点开看大图);其余按文件卡片
+    val photos = files.filter { it.uri.isNotBlank() && AttachmentMessage.isPhoto(it.name) }
+    val others = files.filterNot { photos.contains(it) }
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (f in files) {
+        if (photos.isNotEmpty()) SharedPhotoGrid(photos)
+        for (f in others) {
             Row(
                 Modifier.fillMaxWidth().cardSurface(c, MikaShapes.Card).clip(MikaShapes.Card)
                     .clickable(onClickLabel = stringResource(R.string.chat_open), role = Role.Button) { openShared(context, f) }
@@ -338,6 +344,45 @@ internal fun FileCards(files: List<SharedFile>) {
         }
     }
 }
+
+/**
+ * 任务交付的照片:按数量排格子(1 张一大张,2 张并排,3 张起三列),直接展示缩略图,点开在查看页看大图。
+ * 原图在对话里(content:// 地址),解码失败时只留灰底占位。
+ */
+@Composable
+private fun SharedPhotoGrid(photos: List<SharedFile>, maxWidth: Dp = 320.dp) {
+    val context = LocalContext.current
+    val c = MikaTheme.colors
+    val gap = 4.dp
+    val cols = PhotoGrid.columns(photos.size)
+    val cell: Dp = when {
+        cols == 1 -> minOf(SingleWidth, maxWidth)
+        cols == 2 -> minOf(118.dp, maxWidth)
+        else -> minOf(96.dp, maxWidth)
+    }
+    val px = with(LocalDensity.current) { cell.roundToPx() }.coerceAtLeast(64)
+    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
+        photos.chunked(cols).forEach { rowPhotos ->
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                rowPhotos.forEach { p ->
+                    val thumb = rememberAttachImage(AttachImage.Kept(p.uri), px)
+                    Box(
+                        Modifier.size(cell).clip(GridPhotoShape).background(c.fill)
+                            .clickable(role = Role.Image, onClickLabel = stringResource(R.string.attach_view_large)) {
+                                openShared(context, p)
+                            },
+                    ) {
+                        thumb?.let { Image(it, p.name, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 任务交付照片格子的方块与单张宽:和对话里的照片格子一致。 */
+private val SingleWidth = 200.dp
+private val GridPhotoShape = MikaShapes.Button
 
 private fun openShared(context: Context, f: SharedFile) = FileViewer.open(context, Uri.parse(f.uri), f.name)
 

@@ -17,6 +17,9 @@ import com.wangzan101.mika.core.cap.sandbox.SandboxPort
 import com.wangzan101.mika.core.cap.devicefiles.DEVICE_FILES
 import com.wangzan101.mika.core.cap.devicefiles.DeviceFilesCapability
 import com.wangzan101.mika.core.cap.devicefiles.DeviceFilesGroup
+import com.wangzan101.mika.core.cap.photosearch.PHOTO_SEARCH
+import com.wangzan101.mika.core.cap.photosearch.PhotoSearchCapability
+import com.wangzan101.mika.core.cap.photosearch.PhotoSearchPort
 import com.wangzan101.mika.core.cap.web.WEB
 import com.wangzan101.mika.core.cap.web.WebCapability
 import com.wangzan101.mika.core.cap.web.WebGroup
@@ -184,6 +187,8 @@ fun toolDispatcher(
     notices: com.wangzan101.mika.core.proactive.NoticeSource? = null,
     /** 机主任务可访问的手机文件夹。 */
     deviceFiles: com.wangzan101.mika.core.cap.devicefiles.DeviceFilesPort? = null,
+    /** 端侧照片语义检索(EmbeddingGemma 本地模型);为空时不登记 smart_photo。 */
+    photoSearch: com.wangzan101.mika.core.cap.photosearch.PhotoSearchPort? = null,
     /** 把任务结果投递到机主绑定渠道的出口;为空(任务没明确要发到渠道)时不提供 channel_send_owner。没绑定时出口照样在,发送照实回报不可用。 */
     channelOwner: com.wangzan101.mika.core.cap.channel.ChannelOwnerPort? = null,
     /** 启用的插件工具(名字已拼成 plugin_<id>_<name>);给了 [pluginScriptRunner] 才放进任务。 */
@@ -277,6 +282,11 @@ fun toolDispatcher(
             override val id = DEVICE_FILES
             override fun open(spec: RunSpec) = DeviceFilesCapability(port, workspace)
         }
+    }, photoSearch?.let { port ->
+        object : CapabilityProvider {
+            override val id = PHOTO_SEARCH
+            override fun open(spec: RunSpec) = PhotoSearchCapability(port, tools = listOf(SearchLocalMedia))
+        }
     }, miniapps?.let { port ->
         object : CapabilityProvider {
             override val id = com.wangzan101.mika.core.miniapp.MINIAPP
@@ -341,7 +351,7 @@ fun recordedTools(): ToolIndex = legacyNames().let { legacy -> ToolIndex(allTool
 
 /** Mika 所有可能提供的工具,按发给模型的顺序。 */
 internal fun allTools(): List<AgentTool> =
-    GeneralGroup.tools + PhoneCapability.tools() + WebGroup.tools + SandboxGroup.tools + com.wangzan101.mika.core.cap.audio.AudioGroup.tools + com.wangzan101.mika.core.cap.transcribe.TranscribeGroup.tools + com.wangzan101.mika.core.cap.image.ImageGroup.tools + com.wangzan101.mika.core.cap.video.VideoGroup.tools + com.wangzan101.mika.core.miniapp.MiniAppGroup.tools + RootGroup.tools + com.wangzan101.mika.core.calls.callAgentTools + com.wangzan101.mika.core.cap.phonedata.PhoneDataGroup.tools + CopyMediaToWorkspace + DeviceFilesGroup.tools + com.wangzan101.mika.core.cap.channel.channelOwnerAgentTools + com.wangzan101.mika.core.cap.phone.skydive.SkydiveGroup.tools
+    GeneralGroup.tools + PhoneCapability.tools() + WebGroup.tools + SandboxGroup.tools + com.wangzan101.mika.core.cap.audio.AudioGroup.tools + com.wangzan101.mika.core.cap.transcribe.TranscribeGroup.tools + com.wangzan101.mika.core.cap.image.ImageGroup.tools + com.wangzan101.mika.core.cap.video.VideoGroup.tools + com.wangzan101.mika.core.miniapp.MiniAppGroup.tools + RootGroup.tools + com.wangzan101.mika.core.calls.callAgentTools + com.wangzan101.mika.core.cap.phonedata.PhoneDataGroup.tools + CopyMediaToWorkspace + DeviceFilesGroup.tools + com.wangzan101.mika.core.cap.channel.channelOwnerAgentTools + com.wangzan101.mika.core.cap.phone.skydive.SkydiveGroup.tools + SearchLocalMedia
 
 /** Mika 所有可能提供的工具的声明。 */
 fun knownTools(): ToolIndex = ToolIndex(allTools())

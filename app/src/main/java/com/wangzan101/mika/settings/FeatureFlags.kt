@@ -30,6 +30,13 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(SPLASH_SKIP, on).apply()
     }
 
+    /** 端侧 embedding 推理加速:与 App 渲染抢 GPU 时可选「仅 CPU」。默认自动(GPU,失败回 CPU)。 */
+    fun embeddingCpuOnly(): Boolean = prefs.getBoolean(EMBEDDING_CPU_ONLY, false)
+
+    fun setEmbeddingCpuOnly(on: Boolean) {
+        prefs.edit().putBoolean(EMBEDDING_CPU_ONLY, on).commit()
+    }
+
     /** 还没做过的默认值升级(见 [SPEED_UPGRADES])各做一次;升级之后用户手动关掉就保持关闭。 */
     fun speedFlags(): SpeedFlags {
         val flags = prefs.getString(SPEED_FLAGS, null)?.let { runCatching { SpeedFlags.parse(it) }.getOrNull() } ?: SpeedFlags.OFF
@@ -261,6 +268,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val PERSONA = "persona"
         private const val THEME_MODE = "theme_mode"
         private const val SPLASH_SKIP = "splash_skip"
+        private const val EMBEDDING_CPU_ONLY = "embedding_cpu_only"
         private const val THEME_ACCENT = "theme_accent"
         private const val SKIN_VERSION = "skin_version"
         private const val SKIN_SCRIM = "skin_scrim"

@@ -110,4 +110,5 @@
     <string name="tool_task_memory_timeline">ئىلگىرىكى ۋەزىپىنىڭ قەدەملىرىنى كۆرۈش</string>
     <string name="tool_task_memory_step">ئىلگىرىكى ۋەزىپىنىڭ بىر قەدىمىنى كۆرۈش</string>
     <string name="tool_update_directory_description">مۇندەرىجە چۈشەندۈرۈشىنى يېڭىلاش</string>
+    <string name="tool_search_media">سۈرەت ئىزدەش</string>
 </resources>

@@ -236,6 +236,8 @@ object RecentPhotos {
 sealed interface AttachImage {
     data class Picked(val uri: String) : AttachImage
     data class Sent(val conversationId: String, val path: String) : AttachImage
+    /** 已交付到对话里的文件(任务 share 出的照片),直接按 content:// 地址读字节解码。 */
+    data class Kept(val uri: String) : AttachImage
 }
 
 /** 按要的边长(像素)读一张缩小的图;读不到为 null。界面测试换成假的。 */
@@ -260,9 +262,29 @@ private class StoredAttachImages(private val context: Context) : AttachImages {
             when (image) {
                 is AttachImage.Picked -> context.contentResolver.loadThumbnail(Uri.parse(image.uri), Size(px, px), null).asImageBitmap()
                 is AttachImage.Sent -> sentBytes(image)?.let { decodeSmall(it, px) }
+                is AttachImage.Kept -> keptBytes(image.uri)?.let { decodeSmall(it, px) }
             }
         }.getOrNull()
         bmp?.also { cache.put(key, it) }
+    }
+
+    private fun keptBytes(uri: String): ByteArray? {
+        if (uri.isBlank()) return null
+        return runCatching {
+            context.contentResolver.openInputStream(Uri.parse(uri))?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    total += n
+                    if (total > MAX_BYTES) return@runCatching null
+                    out.write(buf, 0, n)
+                }
+                out.toByteArray()
+            }
+        }.getOrNull()
     }
 
     private fun sentBytes(image: AttachImage.Sent): ByteArray? {

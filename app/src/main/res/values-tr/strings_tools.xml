@@ -110,4 +110,5 @@
     <string name="tool_task_memory_timeline">Geçmiş bir görevin adımlarını oku</string>
     <string name="tool_task_memory_step">Geçmiş bir görevin bir adımını oku</string>
     <string name="tool_update_directory_description">Klasör açıklamasını güncelle</string>
+    <string name="tool_search_media">Fotoğraf arama</string>
 </resources>

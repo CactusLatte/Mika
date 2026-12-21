@@ -1,6 +1,8 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.File
+
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     // 插件 manifest/注册表用 kotlinx.serialization(依赖已经在 libs 里,core 也在用)
     alias(libs.plugins.kotlin.serialization)
@@ -33,6 +35,7 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            pickFirsts.add("**/liblitertlm_jni.so")
             // 离线识别(sherpa-onnx AAR)只用 arm64-v8a;AAR 里另外几种架构的库不打进 APK,别的设备显示「此设备不支持离线识别」。
             // 按文件名前缀排除(以后版本多出的 sherpa/onnxruntime 库也排除);不整目录排除,ML Kit 等别的库这些架构照常带
             excludes += listOf("armeabi-v7a", "x86", "x86_64").flatMap { abi -> listOf("lib/$abi/libsherpa-onnx*.so", "lib/$abi/libonnxruntime*.so") }
@@ -76,10 +79,10 @@ android {
     }
 
     // 评测任务集(仓库根目录 eval/tasks)打进测试包的 assets,真机评测跑器从那里读题
-    sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("eval/tasks"))
+    sourceSets.getByName("androidTest").assets.directories.add(rootProject.file("eval/tasks").path)
     // 「用 Tailscale」远程连接的子进程(companions/tailscale,Go 写的):构建时现编成 arm64 的 libmikats.so 放进 APK,
     // 和沙箱程序一样从 nativeLibraryDir 直接执行。别的架构不带,远程页只给自建网关。
-    sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/tailscale/jniLibs"))
+    sourceSets.getByName("main").jniLibs.directories.add(layout.buildDirectory.dir("generated/tailscale/jniLibs").get().asFile.path)
 
     buildTypes {
         // 真机验收时并排安装,保留发行版和用户数据;默认构建标识不变。
@@ -163,6 +166,9 @@ dependencies {
     // 两种识别模型都随 APK 安装；首次使用不依赖 Play 服务下载。
     implementation(libs.mlkit.text.recognition)
     implementation(libs.mlkit.text.recognition.chinese)
+    // 端侧照片语义检索(smart_photo):MediaPipe UniversalEmbedder + LiteRT-LM 运行时
+    implementation(libs.tasks.retrieval)
+    implementation(libs.litertlm.android)
     // 微信绑定二维码只在本机编码，不调用在线图片服务。
     implementation(libs.zxing.core)
     // ChatGPT Skydive:手机屏画面经 WebRTC 推给 Skydive
@@ -194,7 +200,11 @@ dependencies {
 
 // JVM 单测只在 debug 上跑:release/perf/logs 的代码与 debug 相同,各编一遍、跑一遍只是重复(裸 :app:test 还会因此内存不够)
 androidComponents {
-    beforeVariants { variant -> if (variant.buildType != "debug") variant.enableUnitTest = false }
+    beforeVariants { variant ->
+        if (variant.buildType != "debug") {
+            (variant as? com.android.build.api.variant.HasUnitTestBuilder)?.enableUnitTest = false
+        }
+    }
 }
 
 // 发布包签名:assembleRelease 出包后接着用发布密钥签,并带上从旧证书(早期版本用的本机调试证书)换到发布密钥的
@@ -210,13 +220,24 @@ val signReleaseApks by tasks.registering {
     val version = android.defaultConfig.versionName
     val dir = layout.buildDirectory.dir("outputs/apk/release")
     val lineage = file("signing/mika.lineage")
-    val apksigner = android.sdkDirectory.resolve("build-tools/${android.buildToolsVersion}/apksigner")
+    val androidSdkDir: java.io.File? =
+        providers.environmentVariable("ANDROID_SDK_ROOT").orNull?.let { p -> File(p) }
+            ?: providers.environmentVariable("ANDROID_HOME").orNull?.let { p -> File(p) }
+            ?: runCatching {
+                file("local.properties").readLines().mapNotNull { line ->
+                    val i = line.indexOf('=')
+                    if (i > 0 && line.substring(0, i).trim() == "sdk.dir") line.substring(i + 1).trim() else null
+                }.firstOrNull()?.let { p -> File(p) }
+            }.getOrNull()
+    val apksigner = androidSdkDir?.let { sdk ->
+        File(sdk, "build-tools").listFiles()?.filter { it.isDirectory }?.maxByOrNull { it.name }?.resolve("apksigner")
+    }
     doLast {
         val out = dir.get().asFile
         mapOf("universal" to "Mika-v$version.apk", "arm64-v8a" to "Mika-v$version-arm64.apk").forEach { (abi, name) ->
             val signed = out.resolve(name)
             val process = ProcessBuilder(
-                apksigner.path, "sign",
+                checkNotNull(apksigner).path, "sign",
                 // 第一个签名者是旧证书:v1/v2 签名和换钥证明都要它
                 "--ks", releaseSigning.getValue("mikaOldStoreFile"), "--ks-pass", "pass:android",
                 "--ks-key-alias", "androiddebugkey", "--key-pass", "pass:android",
@@ -238,4 +259,11 @@ tasks.matching { it.name == "assembleRelease" }.configureEach { finalizedBy(sign
 // LicensesTest 读仓库的 licenses/THIRD_PARTY_NOTICES.md:让它参与测试的增量判断
 tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("licenses/THIRD_PARTY_NOTICES.md")).withPropertyName("thirdPartyNotices")
+}
+
+// AGP 9 内建 Kotlin 支持:由 android 插件直接编译 Kotlin,这里只对齐 JVM target
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
 }

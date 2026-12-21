@@ -31,7 +31,7 @@ enum class Verb {
     Navigate, ReadPage, EvaluateJs, SiteCommand, Tabs, Downloads, Upload, SiteMode, Script, Interact, Capture, WaitFor, KeepOpen,
     RunCommand, RunBundledScript, PluginScript, ReadFile, WriteFile, SearchFiles, ShareFile, ViewImage,
     EditFile, ListFiles, JobStatus, JobOutput, JobStop,
-    ListDeviceFiles, CopyDeviceFile, CopyMediaToWorkspace, SearchDeviceFiles, UpdateDeviceDirectoryDescription,
+    ListDeviceFiles, CopyDeviceFile, CopyMediaToWorkspace, SearchDeviceFiles, UpdateDeviceDirectoryDescription, SearchLocalMedia,
     AudioGenerate, AudioSave, AudioTranscribe, Speak,
     ImageGenerate, ImageEdit, ImageSave,
     VideoFrames, VideoInfo, VideoSave, VideoGenerate,

@@ -7,6 +7,9 @@ import com.wangzan101.mika.core.cap.audio.AudioPort
 import com.wangzan101.mika.core.cap.image.ImagePort
 import com.wangzan101.mika.core.cap.image.SavedImage
 import com.wangzan101.mika.core.cap.image.StoredImage
+import com.wangzan101.mika.core.cap.photosearch.PhotoSearchMatch
+import com.wangzan101.mika.core.cap.photosearch.PhotoSearchPort
+import com.wangzan101.mika.core.cap.photosearch.PhotoSearchStatus
 import com.wangzan101.mika.core.cap.sandbox.FakeSandbox
 import com.wangzan101.mika.core.cap.transcribe.TranscribePort
 import com.wangzan101.mika.core.cap.transcribe.Transcript
@@ -41,7 +44,10 @@ internal fun allCapabilitiesDispatcher() = toolDispatcher(FakeScreen(), web = Fa
             override suspend fun read(kind: String, args: JsonObject): JsonObject = error("read call reached phone data")
             override suspend fun write(kind: String, args: JsonObject): JsonObject = error("read call reached phone data")
             override suspend fun sendSms(to: String, text: String, sim: String?): JsonObject = error("read call reached phone data")
-        }, mediaImporter = com.wangzan101.mika.core.cap.phonedata.MediaImporter { _, _ -> error("read call reached media import") }, channelOwner = object : com.wangzan101.mika.core.cap.channel.ChannelOwnerPort {
+        }, mediaImporter = com.wangzan101.mika.core.cap.phonedata.MediaImporter { _, _ -> error("read call reached media import") }, photoSearch = object : PhotoSearchPort {
+            override val status = PhotoSearchStatus(true, 0)
+            override suspend fun search(query: String, limit: Int): List<PhotoSearchMatch> = error("read call reached photo search")
+        }, channelOwner = object : com.wangzan101.mika.core.cap.channel.ChannelOwnerPort {
             override fun channels() = emptyList<String>()
             override suspend fun send(text: String, channel: String?) = com.wangzan101.mika.core.cap.channel.ChannelOwnerResult(com.wangzan101.mika.core.cap.channel.ChannelOwnerResult.Status.Unavailable)
         }, miniapps = NoMiniApps, skydive = object : com.wangzan101.mika.core.cap.phone.skydive.SkydivePort {

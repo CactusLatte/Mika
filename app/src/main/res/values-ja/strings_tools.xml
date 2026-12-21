@@ -110,4 +110,5 @@
     <string name="tool_task_memory_timeline">過去のタスクの手順を読む</string>
     <string name="tool_task_memory_step">過去のタスクの1ステップを読む</string>
     <string name="tool_update_directory_description">フォルダの説明を更新</string>
+    <string name="tool_search_media">写真を検索</string>
 </resources>
