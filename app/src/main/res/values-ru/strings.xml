@@ -197,4 +197,15 @@
     <string name="star_go_github">Поставить Star на GitHub</string>
     <string name="star_done">Я уже поставил(а) Star</string>
     <string name="star_later">Может, позже</string>
+    <string name="settings_on_device_models" translatable="true">Модель на устройстве</string>
+    <string name="on_device_models_download" translatable="true">Скачать</string>
+    <string name="on_device_models_installed" translatable="true">Установлено</string>
+    <string name="on_device_models_missing" translatable="true">Не скачано</string>
+    <string name="on_device_models_downloading" translatable="true">Скачивание: %1$s</string>
+    <string name="on_device_models_failed" translatable="true">Ошибка: %1$s</string>
+    <string name="on_device_models_need_space" translatable="true">Недостаточно свободного места. Нужно около 600 МБ.</string>
+    <string name="on_device_models_help" translatable="true">Обеспечивает локальный поиск фото (smart_photo). Модель 462 МБ скачивается один раз и используется полностью на устройстве.</string>
+    <string name="on_device_models_accel_title" translatable="true">Ускорение вычислений</string>
+    <string name="on_device_models_accel_auto" translatable="true">Авто (GPU)</string>
+    <string name="on_device_models_accel_cpu" translatable="true">Только CPU</string>
 </resources>

@@ -216,4 +216,15 @@
     <string name="star_go_github">Star on GitHub</string>
     <string name="star_done">I already starred it</string>
     <string name="star_later">Maybe later</string>
+  <string name="settings_on_device_models" translatable="true">On-device model</string>
+  <string name="on_device_models_download" translatable="true">Download</string>
+  <string name="on_device_models_installed" translatable="true">Installed</string>
+  <string name="on_device_models_missing" translatable="true">Not downloaded</string>
+  <string name="on_device_models_downloading" translatable="true">Downloading %1$s</string>
+  <string name="on_device_models_failed" translatable="true">Failed: %1$s</string>
+  <string name="on_device_models_need_space" translatable="true">Not enough free space. Need about 600 MB.</string>
+  <string name="on_device_models_help" translatable="true">Powers local photo search (smart_photo). The 462 MB model is downloaded once and used fully on the phone.</string>
+  <string name="on_device_models_accel_title" translatable="true">Inference accelerator</string>
+  <string name="on_device_models_accel_auto" translatable="true">Auto (GPU)</string>
+  <string name="on_device_models_accel_cpu" translatable="true">CPU only</string>
 </resources>

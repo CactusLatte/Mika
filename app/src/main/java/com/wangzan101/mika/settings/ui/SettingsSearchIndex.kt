@@ -105,6 +105,7 @@ internal object SettingsSearchIndex {
         SettingsSearchEntry("backup", Page(SettingsPage.Backup), R.string.backup_title, emptyList()),
 
         SettingsSearchEntry("advanced", Page(SettingsPage.Advanced), ADVANCED, emptyList()),
+        SettingsSearchEntry("on_device_models", Page(SettingsPage.OnDeviceModels), R.string.settings_on_device_models, listOf(ADVANCED)),
         SettingsSearchEntry("computer_access", Page(SettingsPage.ComputerAccess), R.string.mcp_title, emptyList()),
         SettingsSearchEntry("mcp_servers", Page(SettingsPage.McpServers), R.string.mcp_servers_title, emptyList(), SettingsRequirement.McpServers),
         SettingsSearchEntry("skills", SettingsDestination.Skills, R.string.memory_skills, emptyList(), SettingsRequirement.Memory),

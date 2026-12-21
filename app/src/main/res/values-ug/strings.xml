@@ -197,4 +197,15 @@
     <string name="star_go_github">GitHub دا Star بېرىش</string>
     <string name="star_done">Star بېرىپ بولدۇم</string>
     <string name="star_later">كېيىنرەك</string>
+    <string name="settings_on_device_models" translatable="true">قۇرۇلمىدىكى مودېل</string>
+    <string name="on_device_models_download" translatable="true">چۈشۈرۈش</string>
+    <string name="on_device_models_installed" translatable="true">ئورنىتىلدى</string>
+    <string name="on_device_models_missing" translatable="true">چۈشۈرۈلمىدى</string>
+    <string name="on_device_models_downloading" translatable="true">چۈشۈرۈلۈۋاتىدۇ %1$s</string>
+    <string name="on_device_models_failed" translatable="true">مەغلۇب: %1$s</string>
+    <string name="on_device_models_need_space" translatable="true">بوش ئورۇن يېتەرلىك ئەمەس. تەخمىنەن 600 MB كېرەك.</string>
+    <string name="on_device_models_help" translatable="true">يەرلىك سۈرەت ئىزدەشنى (smart_photo) ئىشقا سالىدۇ. 462 MB مودېل بىر قېتىم چۈشۈرۈلۈپ، پۈتۈنلەي تېلېفوننىڭ ئۆزىدە ئىشلىتىلىدۇ.</string>
+    <string name="on_device_models_accel_title" translatable="true">ئويغا كەلتۈرۈش تېزلىتىش</string>
+    <string name="on_device_models_accel_auto" translatable="true">ئۆزلۈكىدىن (GPU)</string>
+    <string name="on_device_models_accel_cpu" translatable="true">پەقەت CPU</string>
 </resources>

@@ -214,4 +214,15 @@
     <string name="star_go_github">GitHub\'da Star ver</string>
     <string name="star_done">Star verdim bile</string>
     <string name="star_later">Belki sonra</string>
+    <string name="settings_on_device_models" translatable="true">Cihazda model</string>
+    <string name="on_device_models_download" translatable="true">İndir</string>
+    <string name="on_device_models_installed" translatable="true">Yüklendi</string>
+    <string name="on_device_models_missing" translatable="true">İndirilmedi</string>
+    <string name="on_device_models_downloading" translatable="true">İndiriliyor %1$s</string>
+    <string name="on_device_models_failed" translatable="true">Hata: %1$s</string>
+    <string name="on_device_models_need_space" translatable="true">Yeterli boş alan yok. Yaklaşık 600 MB gerekli.</string>
+    <string name="on_device_models_help" translatable="true">Yerel fotoğraf aramasını (smart_photo) çalıştırır. 462 MB model bir kez indirilir ve tamamen telefonda kullanılır.</string>
+    <string name="on_device_models_accel_title" translatable="true">Çıkarım hızlandırıcı</string>
+    <string name="on_device_models_accel_auto" translatable="true">Otomatik (GPU)</string>
+    <string name="on_device_models_accel_cpu" translatable="true">Sadece CPU</string>
 </resources>

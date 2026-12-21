@@ -197,4 +197,15 @@
     <string name="star_go_github">Beri Star di GitHub</string>
     <string name="star_done">Saya sudah memberi Star</string>
     <string name="star_later">Mungkin nanti</string>
+    <string name="settings_on_device_models" translatable="true">Model di perangkat</string>
+    <string name="on_device_models_download" translatable="true">Unduh</string>
+    <string name="on_device_models_installed" translatable="true">Terpasang</string>
+    <string name="on_device_models_missing" translatable="true">Belum diunduh</string>
+    <string name="on_device_models_downloading" translatable="true">Mengunduh %1$s</string>
+    <string name="on_device_models_failed" translatable="true">Gagal: %1$s</string>
+    <string name="on_device_models_need_space" translatable="true">Ruang kosong tidak cukup. Perlu sekitar 600 MB.</string>
+    <string name="on_device_models_help" translatable="true">Mendukung pencarian foto lokal (smart_photo). Model 462 MB diunduh sekali dan digunakan sepenuhnya di dalam ponsel.</string>
+    <string name="on_device_models_accel_title" translatable="true">Akselerator inferensi</string>
+    <string name="on_device_models_accel_auto" translatable="true">Otomatis (GPU)</string>
+    <string name="on_device_models_accel_cpu" translatable="true">CPU saja</string>
 </resources>

@@ -197,4 +197,15 @@
     <string name="star_go_github">Dar Star en GitHub</string>
     <string name="star_done">Ya le di Star</string>
     <string name="star_later">Quizá más tarde</string>
+    <string name="settings_on_device_models" translatable="true">Modelo del dispositivo</string>
+    <string name="on_device_models_download" translatable="true">Descargar</string>
+    <string name="on_device_models_installed" translatable="true">Instalado</string>
+    <string name="on_device_models_missing" translatable="true">No descargado</string>
+    <string name="on_device_models_downloading" translatable="true">Descargando %1$s</string>
+    <string name="on_device_models_failed" translatable="true">Error: %1$s</string>
+    <string name="on_device_models_need_space" translatable="true">No hay suficiente espacio. Se necesitan unos 600 MB.</string>
+    <string name="on_device_models_help" translatable="true">Activa la búsqueda local de fotos (smart_photo). El modelo de 462 MB se descarga una vez y se usa por completo en el teléfono.</string>
+    <string name="on_device_models_accel_title" translatable="true">Acelerador de inferencia</string>
+    <string name="on_device_models_accel_auto" translatable="true">Auto (GPU)</string>
+    <string name="on_device_models_accel_cpu" translatable="true">Solo CPU</string>
 </resources>

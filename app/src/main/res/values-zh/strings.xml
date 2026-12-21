@@ -198,4 +198,15 @@
     <string name="star_go_github">去 GitHub 点 Star</string>
     <string name="star_done">已经点 Star 了</string>
     <string name="star_later">稍后再说</string>
+  <string name="settings_on_device_models" translatable="true">端侧模型</string>
+  <string name="on_device_models_download" translatable="true">下载</string>
+  <string name="on_device_models_installed" translatable="true">已安装</string>
+  <string name="on_device_models_missing" translatable="true">未下载</string>
+  <string name="on_device_models_downloading" translatable="true">下载 %1$s</string>
+  <string name="on_device_models_failed" translatable="true">失败：%1$s</string>
+  <string name="on_device_models_need_space" translatable="true">存储空间不足，需要约 600 MB 可用空间。</string>
+  <string name="on_device_models_help" translatable="true">用于本地照片搜索（smart_photo）。462 MB 模型下载一次，全程在手机本地使用。</string>
+  <string name="on_device_models_accel_title" translatable="true">推理加速</string>
+  <string name="on_device_models_accel_auto" translatable="true">自动（GPU）</string>
+  <string name="on_device_models_accel_cpu" translatable="true">仅 CPU</string>
 </resources>

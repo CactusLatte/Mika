@@ -197,4 +197,15 @@
     <string name="star_go_github">اضغط Star على GitHub</string>
     <string name="star_done">سبق أن ضغطت Star</string>
     <string name="star_later">ربما لاحقًا</string>
+    <string name="settings_on_device_models" translatable="true">نموذج الجهاز</string>
+    <string name="on_device_models_download" translatable="true">تنزيل</string>
+    <string name="on_device_models_installed" translatable="true">تم التنزيل</string>
+    <string name="on_device_models_missing" translatable="true">لم يُنزَّل</string>
+    <string name="on_device_models_downloading" translatable="true">جارٍ التنزيل %1$s</string>
+    <string name="on_device_models_failed" translatable="true">فشل: %1$s</string>
+    <string name="on_device_models_need_space" translatable="true">لا توجد مساحة كافية. تحتاج إلى نحو 600 ميجابايت.</string>
+    <string name="on_device_models_help" translatable="true">وهو يعمل على تشغيل البحث المحلي عن الصور (smart_photo). يُنزَّل نموذج 462 ميجابايت مرة واحدة ويُستخدم بالكامل على الهاتف.</string>
+    <string name="on_device_models_accel_title" translatable="true">مُسرِّع الاستدلال</string>
+    <string name="on_device_models_accel_auto" translatable="true">تلقائي (GPU)</string>
+    <string name="on_device_models_accel_cpu" translatable="true">CPU فقط</string>
 </resources>

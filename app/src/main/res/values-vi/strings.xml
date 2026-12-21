@@ -214,4 +214,15 @@
     <string name="star_go_github">Bấm Star trên GitHub</string>
     <string name="star_done">Tôi đã bấm Star rồi</string>
     <string name="star_later">Để sau nhé</string>
+    <string name="settings_on_device_models" translatable="true">Mô hình trên máy</string>
+    <string name="on_device_models_download" translatable="true">Tải xuống</string>
+    <string name="on_device_models_installed" translatable="true">Đã tải</string>
+    <string name="on_device_models_missing" translatable="true">Chưa tải</string>
+    <string name="on_device_models_downloading" translatable="true">Đang tải %1$s</string>
+    <string name="on_device_models_failed" translatable="true">Lỗi: %1$s</string>
+    <string name="on_device_models_need_space" translatable="true">Không đủ dung lượng trống. Cần khoảng 600 MB.</string>
+    <string name="on_device_models_help" translatable="true">Chạy tìm ảnh cục bộ (smart_photo). Mô hình 462 MB tải một lần và dùng hoàn toàn trong điện thoại.</string>
+    <string name="on_device_models_accel_title" translatable="true">Trình tăng tốc suy luận</string>
+    <string name="on_device_models_accel_auto" translatable="true">Tự động (GPU)</string>
+    <string name="on_device_models_accel_cpu" translatable="true">Chỉ CPU</string>
 </resources>

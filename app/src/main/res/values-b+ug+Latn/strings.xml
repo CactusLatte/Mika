@@ -197,4 +197,15 @@
     <string name="star_go_github">GitHub da Star bërish</string>
     <string name="star_done">Star bërip boldum</string>
     <string name="star_later">Këyinrek</string>
+    <string name="settings_on_device_models" translatable="true">Qurulmada modél</string>
+    <string name="on_device_models_download" translatable="true">Çükürüsh</string>
+    <string name="on_device_models_installed" translatable="true">Örnitilgän</string>
+    <string name="on_device_models_missing" translatable="true">Çükürülmigän</string>
+    <string name="on_device_models_downloading" translatable="true">Çükürülüwatidu %1$s</string>
+    <string name="on_device_models_failed" translatable="true">Muväppäqiyetsiz: %1$s</string>
+    <string name="on_device_models_need_space" translatable="true">Bosh orun yätärlik ämäs. Täxminen 600 MB käräk.</string>
+    <string name="on_device_models_help" translatable="true">Yärlik sürät izläsini (smart_photo) ishkä selidu. 462 MB modél bir getim çükürülüp, pütünley telefonning özidä ishlitilidu.</string>
+    <string name="on_device_models_accel_title" translatable="true">Mulahiza tezlätküch</string>
+    <string name="on_device_models_accel_auto" translatable="true">Awtomatik (GPU)</string>
+    <string name="on_device_models_accel_cpu" translatable="true">Päkät CPU</string>
 </resources>

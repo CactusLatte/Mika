@@ -1,7 +1,7 @@
 package com.wangzan101.mika.settings.ui
 
 /** 设置里能进入的子页面;[Home] 是设置首页,[Advanced] 只放扩展和排查、调试用的入口。 */
-enum class SettingsPage { Home, Advanced, AppAccess, PhoneOps, MessagingChannels, Wechat, Telegram, Discord, Slack, AppPace, Capsule, CapsuleEntries, Language, Recommendations, Sandbox, Plugins, EnvVars, SelfCheck, ComputerAccess, McpServers, Root, Developer, DeviceDirectories, RunStats, Proactive, ProactiveDiag, Backup, WebSearch, Permissions }
+enum class SettingsPage { Home, Advanced, AppAccess, PhoneOps, MessagingChannels, Wechat, Telegram, Discord, Slack, AppPace, Capsule, CapsuleEntries, Language, Recommendations, Sandbox, Plugins, EnvVars, SelfCheck, ComputerAccess, McpServers, Root, Developer, DeviceDirectories, RunStats, Proactive, ProactiveDiag, Backup, WebSearch, Permissions, OnDeviceModels }
 
 /**
  * 子页的上一层。顶栏返回按钮和系统返回键都按这张表走,不要在各子页各记一遍——
@@ -16,7 +16,7 @@ internal fun SettingsPage.parent(): SettingsPage = when (this) {
     SettingsPage.ComputerAccess, SettingsPage.McpServers, SettingsPage.Permissions -> SettingsPage.Home
     SettingsPage.Wechat, SettingsPage.Telegram, SettingsPage.Discord, SettingsPage.Slack -> SettingsPage.MessagingChannels
     SettingsPage.CapsuleEntries -> SettingsPage.Capsule
-    SettingsPage.Sandbox, SettingsPage.Plugins,
+    SettingsPage.OnDeviceModels, SettingsPage.Sandbox, SettingsPage.Plugins,
     SettingsPage.Root, SettingsPage.Developer -> SettingsPage.Advanced
     SettingsPage.EnvVars -> SettingsPage.Plugins
     SettingsPage.DeviceDirectories, SettingsPage.AppAccess, SettingsPage.SelfCheck, SettingsPage.AppPace -> SettingsPage.PhoneOps

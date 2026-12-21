@@ -339,6 +339,8 @@ fun SettingsScreen(
             pluginsCount = pluginRecords.size, onOpenPlugins = { page = SettingsPage.Plugins },
             showRoot = rootState.suPresent, rootCommands = rootState.commands, onOpenRoot = { page = SettingsPage.Root },
             showDeveloper = showDeveloper, onOpenDeveloper = { page = SettingsPage.Developer },
+            onDeviceModels = true,
+            onOpenOnDeviceModels = { page = SettingsPage.OnDeviceModels },
             onBack = back,
             scrollState = pageScrolls.of(SettingsPage.Advanced),
         )
@@ -444,6 +446,7 @@ fun SettingsScreen(
                 onBack = back,
             )
         }
+        SettingsPage.OnDeviceModels -> OnDeviceModelsScreen(onBack = back)
         SettingsPage.Sandbox -> SandboxScreen(onBack = back)
         SettingsPage.SelfCheck -> SelfCheckScreen(status, onBack = back)
         SettingsPage.ComputerAccess -> McpScreen(mcp, onBack = back, onOpenConversation = onOpenConversation)
@@ -723,15 +726,22 @@ fun AdvancedSettingsContent(
     onOpenRoot: () -> Unit = {},
     showDeveloper: Boolean = false,
     onOpenDeveloper: () -> Unit = {},
+    onDeviceModels: Boolean = false,
+    onOpenOnDeviceModels: () -> Unit = {},
     scrollState: ScrollState = rememberScrollState(),
 ) {
     PageScaffold(stringResource(R.string.settings_advanced), onBack, scrollState = scrollState) {
         val sandboxRow = sandbox?.takeIf { it !is SandboxStatus.Unsupported }
-        if (pluginsCount != null || sandboxRow != null || showRoot) {
+        if (onDeviceModels || pluginsCount != null || sandboxRow != null || showRoot) {
             GroupLabel(stringResource(R.string.settings_extensions))
             GroupCard {
                 var first = true
                 fun take(): Boolean = first.also { first = false }
+                if (onDeviceModels) {
+                    ListRow(MikaIcons.Spark, stringResource(R.string.settings_on_device_models), first = take(), onClick = onOpenOnDeviceModels) {
+                        RowChevron()
+                    }
+                }
                 pluginsCount?.let {
                     ListRow(MikaIcons.Cube, stringResource(R.string.plugins_title), first = take(), onClick = onOpenPlugins) {
                         RowValue(trPlural(R.plurals.plugins_count, it)); RowChevron()

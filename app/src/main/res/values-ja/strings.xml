@@ -197,4 +197,15 @@
     <string name="star_go_github">GitHub で Star を付ける</string>
     <string name="star_done">もう Star を付けた</string>
     <string name="star_later">あとで</string>
+    <string name="settings_on_device_models" translatable="true">端末モデル</string>
+    <string name="on_device_models_download" translatable="true">ダウンロード</string>
+    <string name="on_device_models_installed" translatable="true">インストール済み</string>
+    <string name="on_device_models_missing" translatable="true">未ダウンロード</string>
+    <string name="on_device_models_downloading" translatable="true">ダウンロード中 %1$s</string>
+    <string name="on_device_models_failed" translatable="true">失敗: %1$s</string>
+    <string name="on_device_models_need_space" translatable="true">空き容量が不足しています。約 600 MB 必要です。</string>
+    <string name="on_device_models_help" translatable="true">ローカル写真検索（smart_photo）を動かします。462 MB のモデルを一度ダウンロードし、すべてスマホ内で使用します。</string>
+    <string name="on_device_models_accel_title" translatable="true">推論アクセラレータ</string>
+    <string name="on_device_models_accel_auto" translatable="true">自動（GPU）</string>
+    <string name="on_device_models_accel_cpu" translatable="true">CPU のみ</string>
 </resources>

@@ -198,4 +198,15 @@
     <string name="star_go_github">ثبت Star در GitHub</string>
     <string name="star_done">قبلاً Star داده‌ام</string>
     <string name="star_later">شاید بعداً</string>
+    <string name="settings_on_device_models" translatable="true">مدل دستگاه</string>
+    <string name="on_device_models_download" translatable="true">بارگیری</string>
+    <string name="on_device_models_installed" translatable="true">نصب شده</string>
+    <string name="on_device_models_missing" translatable="true">بارگیری نشده</string>
+    <string name="on_device_models_downloading" translatable="true">در حال بارگیری %1$s</string>
+    <string name="on_device_models_failed" translatable="true">ناموفق: %1$s</string>
+    <string name="on_device_models_need_space" translatable="true">فضای خالی کافی نیست. حدود ۶۰۰ مگابایت لازم است.</string>
+    <string name="on_device_models_help" translatable="true">جستجوی محلی عکس‌ها (smart_photo) را فعال می‌کند. مدل ۴۶۲ مگابایتی یک‌بار بارگیری و کاملاً روی گوشی استفاده می‌شود.</string>
+    <string name="on_device_models_accel_title" translatable="true">شتاب‌دهنده استنتاج</string>
+    <string name="on_device_models_accel_auto" translatable="true">خودکار (GPU)</string>
+    <string name="on_device_models_accel_cpu" translatable="true">تنها CPU</string>
 </resources>
