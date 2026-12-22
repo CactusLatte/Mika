@@ -787,6 +787,14 @@ internal class SandboxTools(
         return t.path
     }
 
+    /// 读工作区里一个文件的全部字节(end to end,不限图片 5MB 那档;embedding/大文件用)。越界或读不出为 null。
+    internal suspend fun readBytes(ws: String, path: String): ByteArray? = withContext(Dispatchers.IO) {
+        val t = resolve(ws, path, write = false) ?: return@withContext null
+        runCatching {
+            sandbox.files.openRead(t.root, t.rel).use { g -> g.read(0, g.size.toInt()) }
+        }.getOrNull()
+    }
+
     /// 把工作区里的文件放进对话卡片,返回卡片显示的名字;失败返回 null。
     internal suspend fun handIntoConversation(path: String, name: String?, ws: String): String? {
         val a = Args(

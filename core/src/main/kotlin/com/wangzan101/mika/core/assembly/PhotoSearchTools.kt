@@ -23,7 +23,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Search the user's photos with a natural-language query using the local on-device embedding model.
+ * Search the user's photos with a natural-language query, or find similar ones from an image,
+ * using the local on-device embedding model.
  *
  * Delivers the top matches into the conversation as image cards (via the sandbox inbox, same as
  * copy/share), so the model does not have to copy or share them again.
@@ -44,11 +45,15 @@ internal object SearchLocalMedia : AgentTool {
             mapOf(
                 "query" to str(
                     "Natural-language description of the photos you are looking for, e.g. \"photos of the " +
-                        "beach at sunset\" or \"screenshots with a red button\".",
+                        "beach at sunset\" or \"screenshots with a red button\". Optional when image is given.",
+                ),
+                "image" to str(
+                    "Sandbox path (absolute or relative to /workspace) of a photo to find similar ones, " +
+                        "e.g. a photo the user sent. Optional when query is given.",
                 ),
                 "limit" to int("Maximum matches to return, up to 20 (default 20).", 1, 20),
             ),
-            listOf("query"),
+            listOf(),
         )
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
@@ -75,10 +80,20 @@ internal object SearchLocalMedia : AgentTool {
             )
         }
         val query = a.str("query", min = 1, max = 512)
-            ?: return fail("invalid_arguments", "query is required", recoverable = false)
+        val image = a.str("image", min = 1, max = 4096)
+        if (query == null && image == null) {
+            return fail("invalid_arguments", "query or image is required", recoverable = false)
+        }
         // 召回清单:上限 20(模型传更大的值也压回)
         val limit = (a.int("limit", 1, 20) ?: 20).coerceIn(1, 20)
-        val matches = cap.port.search(query, limit)
+        val matches = if (image != null) {
+            val port = cap.port
+            val bytes = readImageBytes(ctx, image)
+            if (bytes == null) return fail("invalid_image", "Could not read the image at '$image'.", recoverable = true)
+            port.searchByImage(bytes, limit)
+        } else {
+            cap.port.search(query!!, limit)
+        }
         val after = cap.port.status
         // 命中照片一次调用直接放进对话卡片:模型不用再 copy/share,也就不会逐张循环。
         // 交付用已经生成的 480px 缩略图(写进工作区再 share),不再复制 4MB 原图,避免每次搜索都大拷贝。
@@ -102,7 +117,8 @@ internal object SearchLocalMedia : AgentTool {
         }
         return ToolExecution(
             okObj {
-                put("query", query)
+                put("query", query ?: "")
+                image?.let { put("image", it) }
                 put("count", matches.size)
                 put("displayed", shownMatches.size)
                 if (matches.size > 1) {
@@ -135,6 +151,16 @@ internal object SearchLocalMedia : AgentTool {
     }
 
     private const val NAME = "smart_photo"
+
+    /** 读工作区里的一张图:不限 view_image 的 5MB 档(embedding 会自动缩图)。读不到返回 null。 */
+    private suspend fun readImageBytes(ctx: ToolContext, path: String): ByteArray? {
+        val sandboxRunner = ctx.sandboxRunner ?: return null
+        val exec = sandboxRunner.run { ws, _ ->
+            val bytes = readBytes(ws, path)
+            ToolExecution(okObj { put("read", bytes != null) }, image = bytes)
+        }
+        return exec.image?.takeIf { it.isNotEmpty() }
+    }
 }
 
 /**

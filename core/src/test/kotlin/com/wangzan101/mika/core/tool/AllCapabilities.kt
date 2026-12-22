@@ -47,6 +47,7 @@ internal fun allCapabilitiesDispatcher() = toolDispatcher(FakeScreen(), web = Fa
         }, mediaImporter = com.wangzan101.mika.core.cap.phonedata.MediaImporter { _, _ -> error("read call reached media import") }, photoSearch = object : PhotoSearchPort {
             override val status = PhotoSearchStatus(true, 0)
             override suspend fun search(query: String, limit: Int): List<PhotoSearchMatch> = error("read call reached photo search")
+            override suspend fun searchByImage(image: ByteArray, limit: Int): List<PhotoSearchMatch> = error("read call reached photo search")
         }, channelOwner = object : com.wangzan101.mika.core.cap.channel.ChannelOwnerPort {
             override fun channels() = emptyList<String>()
             override suspend fun send(text: String, channel: String?) = com.wangzan101.mika.core.cap.channel.ChannelOwnerResult(com.wangzan101.mika.core.cap.channel.ChannelOwnerResult.Status.Unavailable)

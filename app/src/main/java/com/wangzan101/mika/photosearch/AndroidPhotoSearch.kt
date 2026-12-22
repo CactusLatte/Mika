@@ -40,6 +40,7 @@ class AndroidPhotoSearch(context: Context) : PhotoSearchPort {
     private val engine = AndroidEngine.get(context.applicationContext)
     override val status: PhotoSearchStatus get() = engine.status
     override suspend fun search(query: String, limit: Int): List<PhotoSearchMatch> = engine.search(query, limit)
+    override suspend fun searchByImage(image: ByteArray, limit: Int): List<PhotoSearchMatch> = engine.searchByImage(image, limit)
 }
 
 /** Process-wide engine so the loaded model and the built index survive across tasks. */
@@ -66,6 +67,8 @@ internal class AndroidEngine(private val app: Context) {
         /** 缩略图边长与数量:直接附在工具结果里展示,多了会撑爆上下文。 */
         private const val THUMB_EDGE = 480
         private const val THUMB_MAX = 20
+        /** 以图找相似图时,相似度 >= 这个值的当"同一张原图"排除掉(用户要找的是其他相似照片)。 */
+        private const val SAME_IMAGE_SIMILARITY = 0.999
 
         @Volatile private var instance: AndroidEngine? = null
 
@@ -174,13 +177,6 @@ internal class AndroidEngine(private val app: Context) {
             lastQueryError = loadFailed
             emptyList()
         } else {
-            lock.withLock {
-                if (!indexBuilt) {
-                    index = buildIndex(e)
-                    indexBuilt = true
-                    Log.d(TAG, "search: index built media=" + lastMediaCount + " indexed=" + index.size)
-                }
-            }
             val queryEmbedding = runCatching {
                 e.embedText(query).embeddings().firstOrNull()?.floatEmbedding()
             }.getOrNull()
@@ -190,19 +186,77 @@ internal class AndroidEngine(private val app: Context) {
                 emptyList()
             } else {
                 lastQueryError = null
-                val ranked = index
-                    .map { it to cosine(queryEmbedding, it.embedding) }
-                    .sortedByDescending { it.second }
-                val picked = ranked.take(limit.coerceIn(1, 50))
-                val withThumbs = picked.take(THUMB_MAX).map { (p, s) ->
-                    PhotoSearchMatch(p.id, p.name, p.uri, s, thumbnailOf(p.uri))
-                }
-                val rest = picked.drop(THUMB_MAX).map { (p, s) -> PhotoSearchMatch(p.id, p.name, p.uri, s, null) }
-                val out = withThumbs + rest
-                Log.d(TAG, "search: query indexed=" + index.size + " hits=" + out.size + " thumbs=" + withThumbs.size)
-                out
+                rankAgainstIndex(e, queryEmbedding, limit, "query")
             }
         }
+    }
+
+    /** 以图找相似图:输入图片走同一模型出向量,与索引余弦排序,交付与文本搜索一致。 */
+    suspend fun searchByImage(image: ByteArray, limit: Int): List<PhotoSearchMatch> = withContext(Dispatchers.IO) {
+        val e = ensureEmbedder()
+        if (e == null) {
+            MikaLog.w(TAG, "searchByImage: no embedder (loadFailed=" + loadFailed + ")")
+            lastQueryError = loadFailed
+            emptyList()
+        } else {
+            val queryEmbedding = runCatching { embedImage(e, image) }.getOrNull()
+            if (queryEmbedding == null) {
+                lastQueryError = "embed image returned null"
+                MikaLog.w(TAG, "searchByImage: embed image null")
+                emptyList()
+            } else {
+                lastQueryError = null
+                rankImageAgainstIndex(e, queryEmbedding, limit)
+            }
+        }
+    }
+
+    /**
+     * 以图找相似图:输入的那张原图本身和索引里同一张会 100% 余弦命中,
+     * 用户要找的是"其他相似的照片",所以把相似度 100% 的那条排除掉再排序交付。
+     */
+    private suspend fun rankImageAgainstIndex(e: UniversalEmbedder, queryEmbedding: FloatArray, limit: Int): List<PhotoSearchMatch> {
+        lock.withLock {
+            if (!indexBuilt) {
+                index = buildIndex(e)
+                indexBuilt = true
+                Log.d(TAG, "search: index built media=" + lastMediaCount + " indexed=" + index.size)
+            }
+        }
+        val ranked = index
+            .map { it to cosine(queryEmbedding, it.embedding) }
+            .filter { it.second < SAME_IMAGE_SIMILARITY }
+            .sortedByDescending { it.second }
+        val picked = ranked.take(limit.coerceIn(1, 50))
+        val withThumbs = picked.take(THUMB_MAX).map { (p, s) ->
+            PhotoSearchMatch(p.id, p.name, p.uri, s, thumbnailOf(p.uri))
+        }
+        val rest = picked.drop(THUMB_MAX).map { (p, s) -> PhotoSearchMatch(p.id, p.name, p.uri, s, null) }
+        val out = withThumbs + rest
+        Log.d(TAG, "search(image): indexed=" + index.size + " hits=" + out.size + " thumbs=" + withThumbs.size + " (已排除原图同图)")
+        return out
+    }
+
+    /** 建索引(进程内一次)后按查询向量余弦排序,附缩略图交付。 */
+    private suspend fun rankAgainstIndex(e: UniversalEmbedder, queryEmbedding: FloatArray, limit: Int, kind: String): List<PhotoSearchMatch> {
+        lock.withLock {
+            if (!indexBuilt) {
+                index = buildIndex(e)
+                indexBuilt = true
+                Log.d(TAG, "search: index built media=" + lastMediaCount + " indexed=" + index.size)
+            }
+        }
+        val ranked = index
+            .map { it to cosine(queryEmbedding, it.embedding) }
+            .sortedByDescending { it.second }
+        val picked = ranked.take(limit.coerceIn(1, 50))
+        val withThumbs = picked.take(THUMB_MAX).map { (p, s) ->
+            PhotoSearchMatch(p.id, p.name, p.uri, s, thumbnailOf(p.uri))
+        }
+        val rest = picked.drop(THUMB_MAX).map { (p, s) -> PhotoSearchMatch(p.id, p.name, p.uri, s, null) }
+        val out = withThumbs + rest
+        Log.d(TAG, "search($kind): indexed=" + index.size + " hits=" + out.size + " thumbs=" + withThumbs.size)
+        return out
     }
 
     /** 拿一张命中照片的缩略图字节(JPEG),失败返回 null。 */

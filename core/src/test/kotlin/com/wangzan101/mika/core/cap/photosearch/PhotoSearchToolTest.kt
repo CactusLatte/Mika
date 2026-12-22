@@ -28,9 +28,14 @@ class PhotoSearchToolTest {
 
     private class FakePort(var installed: Boolean, var matches: List<PhotoSearchMatch> = emptyList()) : PhotoSearchPort {
         val searches = mutableListOf<String>()
+        val imageSearches = mutableListOf<ByteArray>()
         override val status = PhotoSearchStatus(installed, matches.size)
         override suspend fun search(query: String, limit: Int): List<PhotoSearchMatch> {
             searches += query
+            return matches.take(limit)
+        }
+        override suspend fun searchByImage(image: ByteArray, limit: Int): List<PhotoSearchMatch> {
+            imageSearches += image
             return matches.take(limit)
         }
     }
@@ -44,9 +49,10 @@ class PhotoSearchToolTest {
         return ctx
     }
 
-    private fun args(tool: AgentTool, query: String, limit: Int? = null) =
+    private fun args(tool: AgentTool, query: String? = null, image: String? = null, limit: Int? = null) =
         Args(tool.def, buildJsonObject {
-            put("query", query)
+            query?.let { put("query", it) }
+            image?.let { put("image", it) }
             limit?.let { put("limit", it) }
         })
 
@@ -84,7 +90,7 @@ class PhotoSearchToolTest {
         )
         val capability = capability(port)
         val tool = capability.tools().single()
-        val result = tool.execute(args(tool, "beach at sunset", 5), ctx(capability))
+        val result = tool.execute(args(tool, "beach at sunset", limit = 5), ctx(capability))
         assertEquals(true, result.content["ok"]!!.jsonPrimitive.content.toBoolean())
         assertEquals("beach at sunset", result.content["query"]!!.jsonPrimitive.content)
         val matches = result.content["matches"]!!.jsonArray
@@ -92,6 +98,28 @@ class PhotoSearchToolTest {
         assertEquals("sunset.jpg", matches[0].jsonObject["name"]!!.jsonPrimitive.content)
         assertTrue(result.followUpTools.isEmpty())
         assertEquals(1, result.images.size)
+    }
+
+    @Test fun requiresQueryOrImage() = runTest {
+        val port = FakePort(installed = true)
+        val capability = capability(port)
+        val tool = capability.tools().single()
+        val result = tool.execute(args(tool), ctx(capability))
+        assertEquals(false, result.content["ok"]!!.jsonPrimitive.content.toBoolean())
+        assertEquals("invalid_arguments", result.content["error"]!!.jsonPrimitive.content)
+        assertTrue(port.searches.isEmpty())
+        assertTrue(port.imageSearches.isEmpty())
+    }
+
+    @Test fun imageSearchRequiresSandboxToReadThePhoto() = runTest {
+        val port = FakePort(installed = true)
+        val capability = capability(port)
+        val tool = capability.tools().single()
+        // 测试里没有沙箱:image 参数应直接失败,不走到检索
+        val result = tool.execute(args(tool, image = "/workspace/upload.jpg", limit = 5), ctx(capability))
+        assertEquals(false, result.content["ok"]!!.jsonPrimitive.content.toBoolean())
+        assertEquals("invalid_image", result.content["error"]!!.jsonPrimitive.content)
+        assertTrue(port.imageSearches.isEmpty())
     }
 
     @Test fun sectionHiddenWhenToolNotOffered() {

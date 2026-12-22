@@ -37,7 +37,10 @@ data class PhotoSearchStatus(
  */
 interface PhotoSearchPort {
     val status: PhotoSearchStatus
+    /** 一句话语义找图:文本描述 → 召回相册里内容相符的照片。 */
     suspend fun search(query: String, limit: Int): List<PhotoSearchMatch>
+    /** 以图找相似图:一张图片字节 → 召回相册里内容最接近的照片。 */
+    suspend fun searchByImage(image: ByteArray, limit: Int): List<PhotoSearchMatch>
 }
 
 internal class PhotoSearchCapability(val port: PhotoSearchPort?, private val tools: List<AgentTool> = emptyList()) : Capability {
