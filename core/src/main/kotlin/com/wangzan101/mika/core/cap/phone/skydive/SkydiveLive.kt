@@ -3,6 +3,7 @@ package com.wangzan101.mika.core.cap.phone.skydive
 import com.wangzan101.mika.core.model.takeWhole
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -60,6 +61,7 @@ class SkydiveLive(
     @Volatile private var conn: SkydiveConnection? = null
     @Volatile private var closed = false
     private var loop: Job? = null
+    private val wake = Channel<Unit>(Channel.CONFLATED)
     @Volatile private var stopped = false
     @Volatile private var paused = false
 
@@ -87,7 +89,13 @@ class SkydiveLive(
         stopped = false
         paused = false
         _state.value = State.Working
-        c.say(text)
+        if (!c.say(text)) {
+            loop?.cancel()
+            end(SkydiveEnd.Closed, "data_channel_not_open")
+            return
+        }
+        // 空闲时接收协程可能还在无限等待,插话时也要从这句话重新计时。
+        wake.trySend(Unit)
     }
 
     /** 停下:它再发来的指令都不执行,直到下一句话。 */
@@ -133,7 +141,7 @@ class SkydiveLive(
     private suspend fun receive(c: SkydiveConnection) {
         while (true) {
             // 在做时它停了一阵不发指令,就当这一轮做完了:它不一定发 computer.stop
-            when (val ev = c.next(if (_state.value is State.Working) quietMs else null)) {
+            when (val ev = c.next(if (_state.value is State.Working) quietMs else null, wake)) {
                 Inbound.Quiet -> if (_state.value is State.Working) finishedTurn()
                 is Inbound.Commands -> {
                     val finished = c.execute(

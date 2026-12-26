@@ -5,6 +5,8 @@ import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.core.screen.uistate.ScreenPort
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.Closeable
 
@@ -39,14 +41,19 @@ internal class SkydiveConnection private constructor(
 
     fun say(text: String): Boolean = link.send(SkydiveProtocol.textAppend(text))
 
-    /** 下一件事;[timeoutMs] 内没有为 [Inbound.Quiet],为 null 一直等。 */
-    suspend fun next(timeoutMs: Long? = null): Inbound {
+    /** [wake] 让实时会话在用户发话时重算等待时间,不取消正在执行的指令。 */
+    suspend fun next(timeoutMs: Long? = null, wake: ReceiveChannel<Unit>? = null): Inbound {
+        suspend fun receive(): String = if (wake == null) link.messages.receive() else select {
+            wake.onReceive { "" }
+            link.messages.onReceive { it }
+        }
         val text = try {
-            if (timeoutMs == null) link.messages.receive()
-            else withTimeoutOrNull(timeoutMs) { link.messages.receive() } ?: return Inbound.Quiet
+            if (timeoutMs == null) receive()
+            else withTimeoutOrNull(timeoutMs) { receive() } ?: return Inbound.Quiet
         } catch (e: ClosedReceiveChannelException) {
             return Inbound.Ended(SkydiveEnd.Closed, "connection_closed")
         }
+        if (text.isEmpty()) return Inbound.Ignored
         return when (val ev = SkydiveProtocol.parse(text)) {
             is ServerEvent.Commands -> Inbound.Commands(ev.commands)
             is ServerEvent.Error -> {

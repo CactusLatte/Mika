@@ -27,7 +27,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 
 class SkydiveTest {
@@ -414,7 +413,8 @@ class SkydiveLiveTest {
         override suspend fun accept(answerSdp: String) {}
         override suspend fun awaitOpen(timeoutMs: Long) = true
         override val messages = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.UNLIMITED)
-        override fun send(text: String): Boolean { sent += text; return true }
+        var writable = true
+        override fun send(text: String): Boolean { sent += text; return writable }
         override fun close() { messages.close() }
     }
 
@@ -430,22 +430,32 @@ class SkydiveLiveTest {
             override suspend fun credentials(fresh: Boolean) = SkydiveCredentials("t", "a")
             override suspend fun open(): SkydiveLink = link
         }
-        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default)
-        val live = SkydiveLive(port, screen, scope, url = server.url("/sd").toString(), quietMs = 300)
-        org.junit.Assert.assertTrue(live.start())
-        // 连上先发一条手机说明(点了输入框直接打字,不会有键盘和光标),然后才是用户的话
-        org.junit.Assert.assertTrue(link.sent[0].contains("Android phone") && link.sent[0].contains("no text cursor"))
-        live.say("open settings")
-        val cmd = """{"type":"computer.commands","updates":[{"op":"ready","command_id":"c1","command":{"type":"computer.click","x":10,"y":20}}]}"""
-        link.messages.send(cmd)
-        kotlinx.coroutines.withTimeout(3000) { live.state.first { it == SkydiveLive.State.Idle(done = true) } }
-        org.junit.Assert.assertEquals(listOf("tapXY 20 40"), screen.calls)
-        live.stop()
-        link.messages.send(cmd.replace("c1", "c2"))
-        kotlinx.coroutines.withTimeout(3000) { while (link.sent.none { "c2" in it }) kotlinx.coroutines.delay(20) }
-        org.junit.Assert.assertTrue(link.sent.last().contains("stopped_by_user"))
-        org.junit.Assert.assertEquals(1, screen.calls.size)
-        live.close(); scope.cancel(); server.shutdown()
+        val live = SkydiveLive(port, screen, this, url = server.url("/sd").toString(), quietMs = 300)
+        try {
+            org.junit.Assert.assertTrue(live.start())
+            // 连上先发一条手机说明(点了输入框直接打字,不会有键盘和光标),然后才是用户的话
+            org.junit.Assert.assertTrue(link.sent[0].contains("Android phone") && link.sent[0].contains("no text cursor"))
+            // 让接收协程先进入空闲等待。没有任何服务端消息也要按时结束,下一轮仍能收指令。
+            kotlinx.coroutines.yield()
+            live.say("no response")
+            kotlinx.coroutines.withTimeout(3000) { live.state.first { it == SkydiveLive.State.Idle(done = true) } }
+            live.say("open settings")
+            val cmd = """{"type":"computer.commands","updates":[{"op":"ready","command_id":"c1","command":{"type":"computer.click","x":10,"y":20}}]}"""
+            link.messages.send(cmd)
+            kotlinx.coroutines.withTimeout(3000) { live.state.first { it == SkydiveLive.State.Idle(done = true) } }
+            org.junit.Assert.assertEquals(listOf("tapXY 20 40"), screen.calls)
+            live.stop()
+            link.messages.send(cmd.replace("c1", "c2"))
+            kotlinx.coroutines.withTimeout(3000) { while (link.sent.none { """"command_id":"c2"""" in it }) kotlinx.coroutines.delay(20) }
+            org.junit.Assert.assertTrue(link.sent.last().contains("stopped_by_user"))
+            org.junit.Assert.assertEquals(1, screen.calls.size)
+            link.writable = false
+            live.say("disconnected")
+            assertEquals(SkydiveLive.State.Ended(SkydiveEnd.Closed, "data_channel_not_open"), live.state.value)
+        } finally {
+            live.close()
+            server.shutdown()
+        }
     }
 
     @Test fun turnBoundariesReleaseKeysAndDiscardUnfinishedDrags() = runBlocking {
