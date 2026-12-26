@@ -80,6 +80,7 @@
     <string name="drawer_recent">Recent</string>
     <string name="drawer_delete_title">Delete this chat?</string>
     <string name="drawer_delete_body">“%1$s” and the files in it will be deleted.</string>
+    <string name="drawer_delete_body_project">“%1$s” will be deleted. The files in its project will stay.</string>
     <string name="drawer_delete_running">Its running task will be stopped.</string>
     <plurals name="drawer_delete_schedules">
         <item quantity="one">%1$d scheduled task in this chat will be kept.</item>
@@ -98,6 +99,7 @@
         <item quantity="one">Will delete %1$d chat and the files in it.</item>
         <item quantity="other">Will delete %1$d chats and the files in them.</item>
     </plurals>
+    <string name="drawer_delete_many_project_files_kept">Files in chats inside a project stay in the project.</string>
     <plurals name="drawer_delete_many_running">
         <item quantity="one">%1$d running task will be stopped.</item>
         <item quantity="other">%1$d running tasks will be stopped.</item>
