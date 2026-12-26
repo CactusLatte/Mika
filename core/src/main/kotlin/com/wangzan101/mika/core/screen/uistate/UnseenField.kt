@@ -70,7 +70,7 @@ object UnseenField {
     private fun joined(lines: List<VisibleTextLine>): String =
         lines.sortedWith(compareBy({ it.bounds.getOrElse(1) { 0 } }, { it.bounds.getOrElse(0) { 0 } })).joinToString("") { key(it.text) }
 
-    private fun key(s: String) = s.lowercase().filter(Char::isLetterOrDigit)
+    private fun key(s: String) = normText(s).lowercase().filter(Char::isLetterOrDigit)
 
     private fun count(hay: String, needle: String): Int {
         var n = 0; var i = hay.indexOf(needle)

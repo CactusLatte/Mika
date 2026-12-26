@@ -111,7 +111,8 @@ interface TextField {
 
 /**
  * 读回核对前统一写法:去掉所有空白(输入框可能自动给号码分组加空格);全角半角先统一(NFKC),输入法自动转成全角时不算打错。
- * 各条输入通道读回比较都用它(SET_TEXT / 逐键的 [typeAndVerify]、安卓 13+ 输入法通道的一次提交)。
+ * 各条输入通道读回比较都用它(SET_TEXT / 逐键的 [typeAndVerify]、安卓 13+ 输入法通道的一次提交;
+ * 动作效果的读回、像人打字的第一段、树外自绘框的屏上核对也走它)。
  */
 fun normText(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKC).filterNot { it.isWhitespace() }
 

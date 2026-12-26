@@ -267,10 +267,8 @@ data class ActionEffect(
             } ?: fields.firstOrNull { it.focused } ?: return null
             if (secret || field.secret) return Readback(null, secret = true, matches = false)
             val text = if (field.hint) "" else field.name
-            return Readback(text, secret = false, matches = norm(text) == norm(want))
+            return Readback(text, secret = false, matches = normText(text) == normText(want))
         }
-
-        private fun norm(s: String) = s.filterNot { it.isWhitespace() }
     }
 }
 
