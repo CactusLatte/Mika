@@ -172,11 +172,11 @@
     <string name="phone_root_entry_on">Yardemchi aptomatik qozghitilidu; root buyruqliri ëchilghan</string>
     <string name="phone_root_entry_off">Yardemchi aptomatik qozghitilidu; root buyruqliri taqalghan</string>
     <string name="fail_shizuku_not_installed">Shizuku qachilanmighan</string>
-    <string name="fail_shizuku_not_installed_body">Shizuku ni qachilap qozghiting, Mukagha ijazet bëring yaki «tëlëfon kontrolluqi» din simsiz sazlashqa qayturung.</string>
+    <string name="fail_shizuku_not_installed_body">Shizuku ni qachilap qozghiting, Mukagha ijazet bëring yaki «tëlëfon meshghulati» din simsiz sazlashqa qayturung.</string>
     <string name="fail_shizuku_not_running">Shizuku ijra bolmaywatidu</string>
-    <string name="fail_shizuku_not_running_body">Shizuku qachilan\'ghan, lëkin uning mulazimiti ijra bolmaywatidu (mesilen tëlëfon qayta qozghitilghandin këyin). Shizuku ni ëchip qozghitip «qayta sinash» ni chëking yaki «tëlëfon kontrolluqi» din simsiz sazlashni jüpleng.</string>
+    <string name="fail_shizuku_not_running_body">Shizuku qachilan\'ghan, lëkin uning mulazimiti ijra bolmaywatidu (mesilen tëlëfon qayta qozghitilghandin këyin). Shizuku ni ëchip qozghitip «qayta sinash» ni chëking yaki «tëlëfon meshghulati» din simsiz sazlashni jüpleng.</string>
     <string name="fail_shizuku_permission">Shizuku ijaziti kërek</string>
-    <string name="fail_shizuku_permission_body">Shizuku ijra boluwatidu, lëkin Muka tëxi ijazet almidi. «Tëlëfon kontrolluqi» ni ëchip Shizuku gha ijazet bëring yaki simsiz sazlashqa almashturung.</string>
+    <string name="fail_shizuku_permission_body">Shizuku ijra boluwatidu, lëkin Muka tëxi ijazet almidi. «Tëlëfon meshghulati» ni ëchip Shizuku gha ijazet bëring yaki simsiz sazlashqa almashturung.</string>
     <string name="fail_shizuku_bind_failed">Shizuku arqiliq yardemchini qozghatqili bolmidi</string>
     <string name="fail_shizuku_bind_failed_body">Shizuku ijra boluwatidu hemde ijazet bërilgen, lëkin tëlëfon yardemchisi ulanmidi. «Qayta sinash» ni chëking yaki Shizuku ni qayta qozghitip andin sinang.</string>
     <string name="phone_shizuku_line_starting">Tëlëfon yardemchisi ijra bolmaywatidu, Shizuku arqiliq qozghitiliwatidu…</string>

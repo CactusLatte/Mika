@@ -172,11 +172,11 @@
     <string name="phone_root_entry_on">ヘルパーを自動起動;root コマンドはオン</string>
     <string name="phone_root_entry_off">ヘルパーを自動起動;root コマンドはオフ</string>
     <string name="fail_shizuku_not_installed">Shizuku がインストールされていません</string>
-    <string name="fail_shizuku_not_installed_body">Shizuku をインストールして起動して Mika に権限を与えるか、「電話操作」でワイヤレスデバッグに戻してください。</string>
+    <string name="fail_shizuku_not_installed_body">Shizuku をインストールして起動して Mika に権限を与えるか、「スマホの操作」でワイヤレスデバッグに戻してください。</string>
     <string name="fail_shizuku_not_running">Shizuku が動いていません</string>
-    <string name="fail_shizuku_not_running_body">Shizuku はインストール済みですが、サービスが動いていません（例：再起動後）。Shizuku を開いて起動し「再試行」をタップするか、「電話操作」でワイヤレスデバッグをペアリングしてください。</string>
+    <string name="fail_shizuku_not_running_body">Shizuku はインストール済みですが、サービスが動いていません（例：再起動後）。Shizuku を開いて起動し「再試行」をタップするか、「スマホの操作」でワイヤレスデバッグをペアリングしてください。</string>
     <string name="fail_shizuku_permission">Shizuku の権限が必要です</string>
-    <string name="fail_shizuku_permission_body">Shizuku は動いていますが、Mika にまだ権限がありません。「電話操作」を開いて権限を与えるか、ワイヤレスデバッグに切り替えてください。</string>
+    <string name="fail_shizuku_permission_body">Shizuku は動いていますが、Mika にまだ権限がありません。「スマホの操作」を開いて権限を与えるか、ワイヤレスデバッグに切り替えてください。</string>
     <string name="fail_shizuku_bind_failed">Shizuku 経由でヘルパーを起動できませんでした</string>
     <string name="fail_shizuku_bind_failed_body">Shizuku は動作・許可済みですが、電話ヘルパーが接続しませんでした。「再試行」をタップするか、Shizuku を再起動して再度お試しください。</string>
     <string name="phone_shizuku_line_starting">電話ヘルパーが動いていません。Shizuku 経由で起動中…</string>

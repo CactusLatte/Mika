@@ -172,11 +172,11 @@
     <string name="phone_root_entry_on">自動啟動助手；root 指令已開啟</string>
     <string name="phone_root_entry_off">自動啟動助手；root 指令已關閉</string>
     <string name="fail_shizuku_not_installed">未安裝 Shizuku</string>
-    <string name="fail_shizuku_not_installed_body">請安裝並啟動 Shizuku、給 Mika 授權，或在「手機控制」裡改回無線偵錯。</string>
+    <string name="fail_shizuku_not_installed_body">請安裝並啟動 Shizuku、給 Mika 授權，或在「手機操作」裡改回無線偵錯。</string>
     <string name="fail_shizuku_not_running">Shizuku 未運行</string>
-    <string name="fail_shizuku_not_running_body">已安裝 Shizuku，但它的服務沒有運行（例如手機重啟後）。請開啟 Shizuku 啟動它並點「重試」，或在「手機控制」裡配對無線偵錯。</string>
+    <string name="fail_shizuku_not_running_body">已安裝 Shizuku，但它的服務沒有運行（例如手機重啟後）。請開啟 Shizuku 啟動它並點「重試」，或在「手機操作」裡配對無線偵錯。</string>
     <string name="fail_shizuku_permission">需要 Shizuku 授權</string>
-    <string name="fail_shizuku_permission_body">Shizuku 正在運行，但 Mika 還沒有拿到授權。請開啟「手機控制」給 Shizuku 授權，或改用無線偵錯。</string>
+    <string name="fail_shizuku_permission_body">Shizuku 正在運行，但 Mika 還沒有拿到授權。請開啟「手機操作」給 Shizuku 授權，或改用無線偵錯。</string>
     <string name="fail_shizuku_bind_failed">無法透過 Shizuku 啟動助手</string>
     <string name="fail_shizuku_bind_failed_body">Shizuku 已運行且已授權，但手機助手沒有連上。請點「重試」，或重啟 Shizuku 後再試。</string>
     <string name="phone_shizuku_line_starting">手機助手未運行，正在透過 Shizuku 啟動…</string>

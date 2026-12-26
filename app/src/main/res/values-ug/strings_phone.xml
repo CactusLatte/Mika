@@ -172,11 +172,11 @@
     <string name="phone_root_entry_on">ياردەمچى ئاپتوماتىك قوزغىتىلىدۇ؛ root بۇيرۇقلىرى ئېچىلغان</string>
     <string name="phone_root_entry_off">ياردەمچى ئاپتوماتىك قوزغىتىلىدۇ؛ root بۇيرۇقلىرى تاقالغان</string>
     <string name="fail_shizuku_not_installed">Shizuku قاچىلانمىغان</string>
-    <string name="fail_shizuku_not_installed_body">Shizuku نى قاچىلاپ قوزغىتىڭ، مۇكاغا ئىجازەت بېرىڭ ياكى «تېلېفون كونتروللۇقى» دىن سىمسىز سازلاشقا قايتۇرۇڭ.</string>
+    <string name="fail_shizuku_not_installed_body">Shizuku نى قاچىلاپ قوزغىتىڭ، مۇكاغا ئىجازەت بېرىڭ ياكى «تېلېفون مەشغۇلاتى» دىن سىمسىز سازلاشقا قايتۇرۇڭ.</string>
     <string name="fail_shizuku_not_running">Shizuku ئىجرا بولمايۋاتىدۇ</string>
-    <string name="fail_shizuku_not_running_body">Shizuku قاچىلانغان، لېكىن ئۇنىڭ مۇلازىمىتى ئىجرا بولمايۋاتىدۇ (مەسىلەن تېلېفون قايتا قوزغىتىلغاندىن كېيىن). Shizuku نى ئېچىپ قوزغىتىپ «قايتا سىناش» نى چېكىڭ ياكى «تېلېفون كونتروللۇقى» دىن سىمسىز سازلاشنى جۈپلەڭ.</string>
+    <string name="fail_shizuku_not_running_body">Shizuku قاچىلانغان، لېكىن ئۇنىڭ مۇلازىمىتى ئىجرا بولمايۋاتىدۇ (مەسىلەن تېلېفون قايتا قوزغىتىلغاندىن كېيىن). Shizuku نى ئېچىپ قوزغىتىپ «قايتا سىناش» نى چېكىڭ ياكى «تېلېفون مەشغۇلاتى» دىن سىمسىز سازلاشنى جۈپلەڭ.</string>
     <string name="fail_shizuku_permission">Shizuku ئىجازىتى كېرەك</string>
-    <string name="fail_shizuku_permission_body">Shizuku ئىجرا بولۇۋاتىدۇ، لېكىن مۇكا تېخى ئىجازەت ئالمىدى. «تېلېفون كونتروللۇقى» نى ئېچىپ Shizuku غا ئىجازەت بېرىڭ ياكى سىمسىز سازلاشقا ئالماشتۇرۇڭ.</string>
+    <string name="fail_shizuku_permission_body">Shizuku ئىجرا بولۇۋاتىدۇ، لېكىن مۇكا تېخى ئىجازەت ئالمىدى. «تېلېفون مەشغۇلاتى» نى ئېچىپ Shizuku غا ئىجازەت بېرىڭ ياكى سىمسىز سازلاشقا ئالماشتۇرۇڭ.</string>
     <string name="fail_shizuku_bind_failed">Shizuku ئارقىلىق ياردەمچىنى قوزغاتقىلى بولمىدى</string>
     <string name="fail_shizuku_bind_failed_body">Shizuku ئىجرا بولۇۋاتىدۇ ھەمدە ئىجازەت بېرىلگەن، لېكىن تېلېفون ياردەمچىسى ئۇلانمىدى. «قايتا سىناش» نى چېكىڭ ياكى Shizuku نى قايتا قوزغىتىپ ئاندىن سىناڭ.</string>
     <string name="phone_shizuku_line_starting">تېلېفون ياردەمچىسى ئىجرا بولمايۋاتىدۇ، Shizuku ئارقىلىق قوزغىتىلىۋاتىدۇ…</string>
