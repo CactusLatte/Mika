@@ -10,8 +10,10 @@ import kotlinx.serialization.json.put
 
 private const val PROGRESS_CALL = "task_progress"
 
+internal val Part.ToolCall.isAction: Boolean get() = name != PROGRESS_CALL
+
 internal fun List<Part>.actionCalls(): List<Part.ToolCall> =
-    filterIsInstance<Part.ToolCall>().filter { it.name != PROGRESS_CALL }
+    filterIsInstance<Part.ToolCall>().filter { it.isAction }
 
 /** 保留提供方原有的调用顺序和 ID。误写成调用的进度走文字块的校验。 */
 internal class ReplyCalls(parts: List<Part>, accept: (CompletionPlanBlock.Extracted) -> Boolean) {

@@ -232,10 +232,15 @@ class ContextCompressor(
             val lines = block ?: mutableListOf<String>().also { block = it; blockAt = out.size }
             out += round.filter { isPinnedContext(it) || it.author == Author.User }.map(ContextBuilder::withoutRuntimeState)
             if (call != null) {
-                val skipped = round.flatMap { it.parts }.filterIsInstance<Part.ToolResult>()
-                    .filter { it.isError && parse(it.content)?.get("error") == JsonPrimitive("parallel_tool_call_skipped") }
-                    .map { it.callId }.toSet()
-                for (action in actions) if (action.id !in skipped) lines += line(k + 1, action, round)
+                // 同一个编号可能出现多次。按 ReplyCalls.results 的顺序逐个消费,进度也占一个结果。
+                val results = round.flatMap { it.parts }.filterIsInstance<Part.ToolResult>()
+                    .groupBy { it.callId }.mapValues { ArrayDeque(it.value) }
+                for (action in round.first().parts.filterIsInstance<Part.ToolCall>()) {
+                    val result = results[action.id]?.removeFirstOrNull()
+                    if (!action.isAction) continue
+                    if (result?.isError == true && parse(result.content)?.get("error") == JsonPrimitive("parallel_tool_call_skipped")) continue
+                    lines += line(k + 1, action, result)
+                }
                 if (withNote) lines += note(full.subList(start, end), perStep)
                 folded++
             }
@@ -333,11 +338,8 @@ class ContextCompressor(
     private fun isPinnedContext(m: Message) = ContextBuilder.kindOf(m)?.pinned == true
 
 
-    private fun line(step: Int, call: Part.ToolCall, round: List<Message>): String {
+    private fun line(step: Int, call: Part.ToolCall, result: Part.ToolResult?): String {
         val target = target(parse(call.argsJson))?.let { "(${clip(it)})" }.orEmpty()
-        val result = round.firstNotNullOfOrNull { m ->
-            m.parts.firstNotNullOfOrNull { (it as? Part.ToolResult)?.takeIf { r -> r.callId == call.id } }
-        }
         // 读屏留下截图编号,折叠后仍能用 view_past_screens 回看
         // 写操作结果带的屏幕(screen)也有截图编号;没带屏幕时动作后附的画面编号在结果顶层
         val shot = result?.let { parse(it.content) }?.let { o -> if (tools.verb(call.name) in OBSERVATIONS) o["screenshotId"] else (o["screen"] as? JsonObject)?.get("screenshotId") ?: o["screenshotId"] }

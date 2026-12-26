@@ -284,6 +284,25 @@ class ContextCompressorTest {
         assertTrue("所在的往返被折叠了", nav.first() !in c.messages)
     }
 
+    @Test fun summaryPairsRepeatedIdsIncludingProgressAndSkippedCalls() {
+        fun search(query: String) = Part.ToolCall("same", "web_search", """{"query":"$query"}""")
+        val calls = listOf(Part.ToolCall("same", "task_progress", "{}"), search("alpha"), search("beta"))
+        val success = Part.ToolResult("same", """{"ok":true}""", false)
+        val failure = Part.ToolResult("same", """{"ok":false,"error":"second_failed"}""", true)
+        val reply = ReplyCalls(calls) { false }
+        fun folded(vararg results: Part.ToolResult): String {
+            val h = head + Message(Role.Assistant, calls, Author.Mika) + reply.results(*results) + taps(3)
+            return summary(ContextCompressor(TOOLS, keepRecent = 1, foldEvery = 1).compress(h, 128000).messages)!!
+        }
+
+        val both = folded(success, failure)
+        assertTrue(both, "web_search(alpha) → applied" in both)
+        assertTrue(both, "web_search(beta) → second_failed" in both)
+        val firstOnly = folded(success)
+        assertTrue(firstOnly, "web_search(alpha) → applied" in firstOnly)
+        assertTrue(firstOnly, "web_search(beta)" !in firstOnly && "task_progress" !in firstOnly)
+    }
+
     @Test fun pairingIntactAfterFold() {
         val skipped = Part.ToolCall("p2", "phone_tap", "{}")
         val parallel = listOf(
