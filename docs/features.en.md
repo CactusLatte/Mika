@@ -123,7 +123,8 @@ Open the call record to review, edit, save and copy the draft. It is saved with 
 ## Read replies aloud
 
 - Under Settings › Model › Read replies aloud, pick the voice: the phone's system text-to-speech, or a model from a connected provider that can read aloud. Tap "Listen" on the selected row to try it; its voice and speed are right below it. Pick "None" at the top if you don't want Mika to make any sound: it then neither reads replies nor speaks on its own.
-- Turn on "Read every answer aloud" and Mika reads each answer once it is written; it is off by default. Replies are read to the end however long they are, and models that can stream start speaking while the rest is still being made.
+- Press and hold a reply that has finished and tap "Read aloud" to read just that one. Starting another reply stops the previous one. While the voice is being prepared or read, tap "Stop reading" at the top of the chat, or "Stop" in the notification shade or on the lock screen.
+- "Read every answer aloud" is off by default; when on, Mika reads each reply once it is written. In the "⋯" menu at the top right of the chat, tap "Auto-read in this chat" and pick "On" or "Off" to affect only this chat; pick "Default" to follow the global setting. Replies are read to the end however long they are, and models that can stream start speaking while the rest is still being made.
 - Which model takes over when the read-aloud model fails is set under Settings › Model › Advanced settings › Backup models.
 
 ## Autonomous / Ask
