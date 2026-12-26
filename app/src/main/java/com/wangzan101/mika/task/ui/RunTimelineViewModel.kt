@@ -215,7 +215,8 @@ class RunTimelineViewModel(
                         else -> Tag(tr(R.string.tag_needs_ok), TagTone.Warn)
                     },
                 )
-                is RunEvent.Takeover -> tag(Tag(tr(R.string.tag_takeover), TagTone.Warn))
+                // 真问了人才是「请你接手」;无人在场、子任务或没送达的接管(#1543 的 unavailable)谁都没被问到
+                is RunEvent.Takeover -> tag(Tag(tr(if (e.outcome == "unavailable") R.string.tag_takeover_unavailable else R.string.tag_takeover), TagTone.Warn))
                 is RunEvent.Barrier -> tag(Tag(tr(R.string.tag_barrier), TagTone.Warn))
                 else -> Unit
             }
