@@ -1,6 +1,7 @@
 package com.wangzan101.mika.settings.ui.models
 
 import com.wangzan101.mika.R
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.i18n.tr
 import androidx.compose.ui.res.stringResource
 import com.wangzan101.mika.ui.components.keepsKeyboard
@@ -257,8 +258,8 @@ internal fun KeyPoolSection(
         } else {
             keys.forEachIndexed { i, k ->
                 val displayKey = if (showKeys) k else when {
-                    k.length > 14 -> "${k.take(8)}…${k.takeLast(4)}"
-                    k.length > 8  -> "${k.take(4)}…${k.takeLast(4)}"
+                    k.length > 14 -> "${k.takeWhole(8)}…${k.takeLast(4)}"
+                    k.length > 8  -> "${k.takeWhole(4)}…${k.takeLast(4)}"
                     else          -> "••••••••"
                 }
                 ListRow(null, stringResource(R.string.model_key_number, i + 1), subtitle = displayKey, first = i == 0) {

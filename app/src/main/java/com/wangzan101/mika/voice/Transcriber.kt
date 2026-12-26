@@ -2,6 +2,7 @@ package com.wangzan101.mika.voice
 
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelHttp
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.model.withHeaders
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderConfig
@@ -107,7 +108,7 @@ class Transcriber(
 
     private fun parse(method: TranscribeMethod, body: String): String {
         val root = try { json.parseToJsonElement(body) as? JsonObject } catch (e: Exception) { null }
-            ?: throw ModelError.BadResponse("not json: ${body.take(120)}")
+            ?: throw ModelError.BadResponse("not json: ${body.takeWhole(120)}")
         val text = when (method) {
             TranscribeMethod.AudioTranscriptions -> root.str("text")
             TranscribeMethod.ChatInputAudio, TranscribeMethod.ChatInputAudioUri, TranscribeMethod.ChatInputAudioOnly -> {
@@ -126,7 +127,7 @@ class Transcriber(
                 if (cand == null) null else parts.orEmpty().mapNotNull { (it as? JsonObject)?.str("text") }.joinToString("")
             }
         }
-        return (text ?: throw ModelError.BadResponse("no text field: ${body.take(120)}")).trim()
+        return (text ?: throw ModelError.BadResponse("no text field: ${body.takeWhole(120)}")).trim()
     }
 
     private fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull

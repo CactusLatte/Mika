@@ -1,7 +1,9 @@
 package com.wangzan101.mika.voice.vendors
 
 import com.wangzan101.mika.core.model.ModelError
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.model.withHeaders
+import com.wangzan101.mika.core.workspace.runSuspendCatching
 import com.wangzan101.mika.settings.ProviderStore
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -50,7 +52,7 @@ internal object VendorHttp {
     suspend fun text(request: Request, http: OkHttpClient = client): String = String(bytes(request, http), Charsets.UTF_8)
 
     suspend fun jsonObject(request: Request, http: OkHttpClient = client): JsonObject =
-        runCatching { json.parseToJsonElement(text(request, http)).jsonObject }.getOrElse {
+        runSuspendCatching { json.parseToJsonElement(text(request, http)).jsonObject }.getOrElse {
             if (it is ModelError) throw it
             throw ModelError.BadResponse("response is not JSON", it)
         }
@@ -58,7 +60,7 @@ internal object VendorHttp {
     fun statusError(status: Int, body: String): ModelError = when (status) {
         401, 403 -> ModelError.Auth()
         429 -> ModelError.RateLimited(null)
-        else -> ModelError.Server(status, body.take(300))
+        else -> ModelError.Server(status, body.takeWhole(300))
     }
 
     private suspend fun execute(http: OkHttpClient, request: Request): Response = suspendCancellableCoroutine { cont ->

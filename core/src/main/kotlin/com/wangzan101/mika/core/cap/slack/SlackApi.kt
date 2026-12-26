@@ -1,10 +1,12 @@
 package com.wangzan101.mika.core.cap.slack
 
+import com.wangzan101.mika.core.run.ChannelFailure
+import com.wangzan101.mika.core.run.ChannelHttp
+import com.wangzan101.mika.core.run.ChannelHttpError
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.run.ChannelMarkup
 import com.wangzan101.mika.core.run.ChannelText
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -22,7 +24,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 
 @Serializable
@@ -119,12 +120,23 @@ fun slackTsAfter(ts: String, other: String): Boolean =
 class SlackApiException(
     val errorCode: String,
     override val message: String,
-) : IOException(message), com.wangzan101.mika.core.run.ChannelRejection
+) : IOException(message), com.wangzan101.mika.core.run.ChannelRejection, ChannelHttpError {
+    override val failure get() = ChannelFailure.Rejected
+}
 
 class SlackAuthException(
     val errorCode: String,
     message: String,
-) : IOException(message), com.wangzan101.mika.core.run.ChannelRejection
+) : IOException(message), com.wangzan101.mika.core.run.ChannelRejection, ChannelHttpError {
+    override val failure get() = ChannelFailure.CredentialRejected
+}
+
+/** HTTP 429:等 `Retry-After` 说的秒数(限在 1 到 15 秒,没说按 2 秒)重发一次;重发还是它就当普通 HTTP 错误(收没收到不确定)。 */
+class SlackRateLimitException(raw: String, retryAfterSec: Long?) :
+    IOException("Slack HTTP 429: ${raw.takeWhole(200)}"), ChannelHttpError {
+    override val failure get() = ChannelFailure.RateLimited
+    override val retryAfterMs: Long = (retryAfterSec?.coerceIn(1L, 15L) ?: 2L) * 1000L
+}
 
 class SlackSocketDisabledException(message: String) : IOException(message)
 
@@ -185,11 +197,8 @@ class SlackApi(
      * 私信 [channelId] 里 [oldestTs] 之后的消息(不含它),按时间从旧到新。离线期间漏掉的消息靠它补。
      * 接口一次最多给 [limit] 条、从新到旧;还有更多(`has_more`)时把这一页最旧那条的 ts 当 `latest` 接着往前翻
      * (时间边界不含那条自己),翻到没有更多为止。先取完再按从旧到新交给调用方,任务照用户发的先后起。
+     * 另外返回这批顶层消息(含机器人发的追问)里已有回复的消息列元数据,供重连补收追回列里的回复。
      */
-    suspend fun historyAfter(rawBotToken: String, channelId: String, oldestTs: String, limit: Int = 100): List<SlackMessage> =
-        historyAfterWithThreads(rawBotToken, channelId, oldestTs, limit).messages
-
-    /** 同 [historyAfter],额外返回这批顶层消息(含机器人发的追问)里已有回复的消息列元数据,供重连补收追回列里的回复。 */
     suspend fun historyAfterWithThreads(
         rawBotToken: String,
         channelId: String,
@@ -340,7 +349,7 @@ class SlackApi(
             .url(uploadUrl)
             .post(bytes.toRequestBody(octetMedia))
             .build()
-        http.newCall(req2).execute().use { r ->
+        ChannelHttp.await(http, req2) { r ->
             if (!r.isSuccessful) throw IOException("Slack binary upload failed (${r.code})")
         }
 
@@ -353,7 +362,7 @@ class SlackApi(
             })
             put("channel_id", channelId)
             if (!threadTs.isNullOrBlank()) put("thread_ts", threadTs)
-            if (caption.isNotBlank()) put("initial_comment", ChannelText.format(caption, ChannelMarkup.SlackMrkdwn).take(MAX_MESSAGE_CHARS))
+            if (caption.isNotBlank()) put("initial_comment", ChannelText.format(caption, ChannelMarkup.SlackMrkdwn).takeWhole(MAX_MESSAGE_CHARS))
         }.toString()
         postJson("$baseUrl/files.completeUploadExternal", token, completePayload)
     }
@@ -369,24 +378,9 @@ class SlackApi(
             .header("Authorization", "Bearer $token")
             .get()
             .build()
-        http.newCall(req).execute().use { res ->
+        ChannelHttp.await(http, req) { res ->
             if (!res.isSuccessful) throw IOException("Slack file download failed (${res.code})")
-            val body = res.body ?: throw IOException("Empty Slack file body")
-            val len = body.contentLength()
-            if (len > maxBytes) throw IOException("Slack file exceeds limit ($len > $maxBytes)")
-            val out = ByteArrayOutputStream()
-            val buf = ByteArray(16 * 1024)
-            var total = 0L
-            body.byteStream().use { input ->
-                while (true) {
-                    val n = input.read(buf)
-                    if (n <= 0) break
-                    total += n
-                    if (total > maxBytes) throw IOException("Slack file exceeds limit ($total > $maxBytes)")
-                    out.write(buf, 0, n)
-                }
-            }
-            out.toByteArray()
+            ChannelHttp.readAtMost(res.body ?: throw IOException("Empty Slack file body"), maxBytes, "Slack file")
         }
     }
 
@@ -399,33 +393,23 @@ class SlackApi(
         return executeSlackCall(req)
     }
 
-    private suspend fun executeSlackCall(req: Request): String {
-        for (attempt in 0..1) {
-            try {
-                http.newCall(req).execute().use { res ->
-                    if (res.code == 429 && attempt == 0) {
-                        val waitSec = res.header("Retry-After")?.toLongOrNull()?.coerceIn(1L, 15L) ?: 2L
-                        delay(waitSec * 1000L)
-                        return@use
-                    }
-                    if (res.code == 401) throw SlackAuthException("invalid_auth", "Slack HTTP 401")
-                    val raw = res.body?.string().orEmpty()
-                    if (!res.isSuccessful) throw IOException("Slack HTTP ${res.code}: ${raw.take(200)}")
-                    val obj = json.parseToJsonElement(raw) as? JsonObject
-                        ?: throw IOException("Invalid Slack JSON response")
-                    val ok = obj["ok"]?.jsonPrimitive?.booleanOrNull == true
-                    if (!ok) {
-                        val err = obj["error"]?.jsonPrimitive?.contentOrNull ?: "unknown_error"
-                        if (err in AUTH_ERRORS) throw SlackAuthException(err, "Slack auth error: $err")
-                        throw SlackApiException(err, "Slack API error: $err")
-                    }
-                    return raw
-                }
-            } catch (e: CancellationException) {
-                throw e
+    /** 被限流(429)时等一次重发,见 [ChannelHttp.retryRateLimited];重发还是 429 就照普通的 HTTP 错误抛。 */
+    private suspend fun executeSlackCall(req: Request): String = ChannelHttp.retryRateLimited {
+        ChannelHttp.await(http, req) { res ->
+            if (res.code == 401) throw SlackAuthException("invalid_auth", "Slack HTTP 401")
+            val raw = res.body?.string().orEmpty()
+            if (res.code == 429) throw SlackRateLimitException(raw, res.header("Retry-After")?.toLongOrNull())
+            if (!res.isSuccessful) throw IOException("Slack HTTP ${res.code}: ${raw.takeWhole(200)}")
+            val obj = json.parseToJsonElement(raw) as? JsonObject
+                ?: throw IOException("Invalid Slack JSON response")
+            val ok = obj["ok"]?.jsonPrimitive?.booleanOrNull == true
+            if (!ok) {
+                val err = obj["error"]?.jsonPrimitive?.contentOrNull ?: "unknown_error"
+                if (err in AUTH_ERRORS) throw SlackAuthException(err, "Slack auth error: $err")
+                throw SlackApiException(err, "Slack API error: $err")
             }
+            raw
         }
-        throw IOException("Slack request exhausted retries")
     }
 
     private fun urlEncode(value: String): String =

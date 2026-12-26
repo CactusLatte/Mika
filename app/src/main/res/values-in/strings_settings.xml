@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="language_title">Bahasa</string>
-    <string name="language_prompt_title">Bahasa</string>
-    <string name="language_prompt_hint">Pilih bahasa yang digunakan Mika untuk berpikir, narasi langkah, dan menjawab.</string>
-    <string name="language_search_hint">Cari bahasa</string>
-    <string name="language_prompt_confirm">Konfirmasi</string>
-    <string name="language_prompt_dismiss">Nanti saja</string>
     <string name="language_system">Ikuti sistem</string>
     <string name="settings_language_appearance">Bahasa &amp; tampilan</string>
     <string name="settings_model">Model</string>

@@ -12,7 +12,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.MotionEvent
 import android.widget.Toast
+import com.wangzan101.mika.cap.phone.a11y.isSelfInput
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -72,7 +74,6 @@ import com.wangzan101.mika.core.learn.replay.restored
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.memory.MemoryRuntime
-import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.Prerequisites
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.SystemStatusMonitor
@@ -233,6 +234,8 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean = ev.isSelfInput() || super.dispatchTouchEvent(ev)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -602,7 +605,6 @@ private fun MikaRoot(
     val hasMain = roles.hasMain
     val check = Prerequisites.check(status, hasMain)
     val app = context.applicationContext as MikaApp
-    val personasOn = FeatureFlags.get(context).persona()
     // 通话入口:输入栏常驻听筒按钮;信号一涨就亮出通话页(直开 extra 或按钮都行)
     var localVoiceCall by remember { mutableIntStateOf(0) }
     val voiceCallScope = rememberCoroutineScope()
@@ -614,8 +616,6 @@ private fun MikaRoot(
             context = context,
             scope = voiceCallScope,
             appScope = app.appScope,
-            profile = { app.calls.activeVoiceProfile() },
-            credentials = { app.calls.voiceProfiles.credentials(it) },
             foregroundResumed = voiceCallResumed,
             desks = app.desks,
             conversationId = { app.chat.ui.value.conversationId },
@@ -897,7 +897,7 @@ private fun MikaRoot(
                 onOpenFiles = { filesFromDrawer = false; filesConversation = app.chat.ui.value.conversationId; nav.push(Route.Files) },
                 onOpenPlans = { nav.push(Route.Plans) },
                 onOpenMiniApps = { nav.push(Route.MiniApps) },
-                onOpenPersonas = if (personasOn) ({ nav.push(Route.Persona) }) else null,
+                onOpenPersonas = { nav.push(Route.Persona) },
                 updateVersion = updateState.update?.version, onOpenAbout = { nav.push(Route.About) },
                 mcpServers = app.mcpServers,
                 openPage = settingsOpen, openFocus = settingsFocus, onPageOpened = { settingsOpen = null; settingsFocus = null },
@@ -935,7 +935,7 @@ private fun MikaRoot(
             com.wangzan101.mika.settings.ui.models.VendorDirectoryRequest.pending.value = ask
             nav.push(Route.Models)
         })
-        Route.Persona -> if (personasOn) PersonaScreen(app.personas, onBack = back) else LaunchedEffect(Unit) { nav.back() }
+        Route.Persona -> PersonaScreen(app.personas, onBack = back)
         Route.Usage -> UsageScreen(app.usage, store, onBack = back)
         Route.SpeechModel -> SpeechModelScreen(store, onBack = back, onOpenVoicePacks = { nav.push(Route.VoicePacks) }, onAsk = { ask ->
             com.wangzan101.mika.settings.ui.models.VendorDirectoryRequest.pending.value = ask

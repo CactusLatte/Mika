@@ -9,8 +9,6 @@
     <string name="model_context_range">Rango permitido (tokens) · %1$d–%2$d</string>
     <string name="model_context_effective">Presupuesto efectivo (tokens) · Ventana %1$d · Umbral %2$d</string>
     <string name="model_context_save_failed">No se pudieron guardar estos ajustes. Vuelve a abrir el modelo e inténtalo de nuevo.</string>
-    <string name="models_lead">Elige qué modelo hace cada tarea en “Roles”; los modelos vienen de los proveedores conectados abajo.</string>
-    <string name="models_roles">Roles</string>
     <string name="models_providers">Proveedores</string>
     <plurals name="models_providers_count">
         <item quantity="one">%1$d proveedor</item>
@@ -40,7 +38,6 @@
     <string name="models_list_failed">No se pudieron listar los modelos</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">Guardada</string>
-    <string name="models_change">Cambiar</string>
     <string name="models_change_key">Cambiar clave de API</string>
     <string name="save">Guardar</string>
     <string name="models_models">Modelos</string>

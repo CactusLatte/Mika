@@ -156,6 +156,7 @@ class AppAccessScreenPortTest {
                 String::class.java -> ""
                 Int::class.javaObjectType -> null
                 List::class.java -> emptyList<Any>()
+                Set::class.java -> emptySet<Any>()
                 SystemAction::class.java -> SystemAction.ShowAlarms
                 Continuation::class.java -> Continuation<Any?>(EmptyCoroutineContext) {}
                 // 接口默认方法生成 $suspendImpl(port, ...) 静态辅助,第一个参数是端口实例

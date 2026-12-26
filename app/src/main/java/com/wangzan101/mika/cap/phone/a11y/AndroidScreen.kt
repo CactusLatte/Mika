@@ -12,11 +12,14 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.wangzan101.mika.core.cap.phone.GesturePacing
 import com.wangzan101.mika.core.cap.phone.TypingPacing
+import com.wangzan101.mika.core.screen.words.UiWord
+import com.wangzan101.mika.core.screen.words.UiWords
 import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.core.screen.uistate.KeyInjectDenied
 import com.wangzan101.mika.core.device.shell.KeyInjection
 import com.wangzan101.mika.cap.phone.setup.ShellGrantHints
 import com.wangzan101.mika.cap.phone.shell.AsciiTextKeys
+import com.wangzan101.mika.core.workspace.runSuspendCatching
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.media.ShareableFile
 import com.wangzan101.mika.core.screen.uistate.APP_IN_USE_BY_OTHER_TASK
@@ -40,6 +43,7 @@ import com.wangzan101.mika.core.screen.uistate.Verification
 import com.wangzan101.mika.cap.phone.display.FrameMath
 import com.wangzan101.mika.cap.phone.display.LazyAgentDisplay
 import com.wangzan101.mika.shell.IMikaShell
+import com.wangzan101.mika.shell.shellCall
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -139,7 +143,7 @@ class AndroidScreen(
     }
 
     /** 把用户点开、却落在 Mika 屏上的 App 挪回用户主屏;挪成了返回 true。 */
-    fun sendToMain(t: TargetApp): Boolean = t.taskId >= 0 && runCatching { shell.moveTask(t.taskId, Display.DEFAULT_DISPLAY) }.getOrDefault(false)
+    fun sendToMain(t: TargetApp): Boolean = t.taskId >= 0 && shellCall("moveTask", false) { shell.moveTask(t.taskId, Display.DEFAULT_DISPLAY) }
 
     /** 最近一次打开 App 时系统问「打开哪一个」的那个窗口所在的包:它在前台不算被切走。 */
     @Volatile internal var chooserPackage: String? = null
@@ -168,7 +172,10 @@ class AndroidScreen(
     internal fun treeHash() = capture.treeHash()
 
     suspend fun accessPackages(): List<String?> = capture.accessPackages()
-    suspend fun ensureDisplay() { capture.ensureDisplay() }
+    override suspend fun ensureDisplay(): ActionResult {
+        capture.ensureDisplay()
+        return ActionResult.Ok()
+    }
 
     // 读屏、截图、认字的耗时记进这一步的计时(见 StepTimer;等界面里的不另记)
     override suspend fun snapshot(): ScreenSnapshot = StepTimer.measure(StepTimer.Part.Read) { capture.snapshot() }
@@ -185,7 +192,7 @@ class AndroidScreen(
     override val splashMemory: com.wangzan101.mika.core.screen.uistate.SplashMemory get() = SplashButtons.of(a11y)
     override suspend fun clickSkip(key: Int): Boolean = splash.click(key).also { if (it) markEventClock() }
     override suspend fun pageContent(cap: Int): Int? = splash.content(cap)
-    override suspend fun tapSkip(x: Int, y: Int): Boolean = withContext(Dispatchers.IO) { hasDisplay && tapAt(x, y).also { if (it) markEventClock() } }
+    override suspend fun tapSkip(x: Int, y: Int): Boolean = withContext(Dispatchers.IO) { hasDisplay && tapAt(x, y).sent.also { if (it) markEventClock() } }
     override fun uiChanges(): Flow<Unit> = kotlinx.coroutines.flow.flow {
         if (hasDisplay) emitAll(a11y.eventsFor(displayId).filter { it.eventType and IGNORED_EVENTS == 0 }.map { })
     }
@@ -221,16 +228,22 @@ class AndroidScreen(
     override suspend fun longPressXY(x: Int, y: Int, holdMs: Long): ActionResult = actions.longPressXY(x, y, holdMs)
     override suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long): ActionResult = actions.swipe(x1, y1, x2, y2, durationMs)
     override suspend fun gesture(paths: List<List<Pair<Int, Int>>>, durationMs: Long): ActionResult = actions.gesture(paths, durationMs)
+    /** 几根手指的手势只下发、不核对(见 [ScreenActions.multiFingerNow])。 */
+    internal suspend fun multiFingerNow(paths: List<List<Pair<Int, Int>>>, durationMs: Long): ActionResult = actions.multiFingerNow(paths, durationMs)
     override suspend fun scroll(ref: String?, snapshotId: String?, down: Boolean): ActionResult = actions.scroll(ref, snapshotId, down)
     override suspend fun idleScroll(fraction: Double): Boolean = actions.idleScroll(fraction)
     override suspend fun back(): ActionResult = keyed { actions.back() }
     override suspend fun pressKey(keyCode: Int): ActionResult = keyed { actions.pressKey(keyCode) }
+    override suspend fun pressChord(modifiers: Set<com.wangzan101.mika.core.screen.uistate.KeyModifier>, keyCode: Int): ActionResult = keyed { actions.pressChord(modifiers, keyCode) }
 
 
     /** 打字 / 粘贴 / 清空,见 [TextInput]。 */
     internal val textInput = TextInput(this)
 
     override suspend fun typeText(ref: String?, snapshotId: String?, text: String): ActionResult = keyed { textInput.typeText(ref, snapshotId, text) }
+
+    /** 在拿着输入焦点的框的光标处接着打,原有的字留着(见 [TextInput.insertText]);实时操控的虚拟屏打字走它。 */
+    internal suspend fun insertText(text: String): ActionResult = keyed { textInput.insertText(text) }
 
     override suspend fun clearText(ref: String?, snapshotId: String?): ActionResult = keyed { textInput.clearText(ref, snapshotId) }
 
@@ -248,18 +261,18 @@ class AndroidScreen(
 
     internal fun injectKey(keyCode: Int): Boolean {
         markEventClock()
-        return runCatching { shell.injectKey(displayId, keyCode) }.getOrDefault(false).also { if (!it) noteKeyFailure() }
+        return shellCall("injectKey", false) { shell.injectKey(displayId, keyCode) }.also { if (!it) noteKeyFailure() }
     }
 
     internal fun injectCtrlKey(keyCode: Int): Int {
         markEventClock()
-        return runCatching { shell.injectCtrlKey(displayId, keyCode) }.getOrDefault(AsciiTextKeys.UNCONFIRMED)
+        return shellCall("injectCtrlKey", AsciiTextKeys.UNCONFIRMED) { shell.injectCtrlKey(displayId, keyCode) }
             .also { if (it != AsciiTextKeys.DISPATCHED) noteKeyFailure() }
     }
 
     /** 按键没投递成功时调:助手说是被系统以缺权限拒绝的,就记下。 */
     internal fun noteKeyFailure() {
-        if (runCatching { shell.keyInjectState() }.getOrNull() == KeyInjection.DENIED) keyDenied = true
+        if (shellCall("keyInjectState", null) { shell.keyInjectState() } == KeyInjection.DENIED) keyDenied = true
     }
 
     private suspend fun keyed(action: suspend () -> ActionResult): ActionResult {
@@ -330,7 +343,7 @@ class AndroidScreen(
             screenWidth, screenHeight,
             quiet = { q, cap -> eventClock().let { it.mark(); it.awaitQuiet(q, cap) } },
             // 慢拖:按节奏走时末尾减速到停、松手不甩,免得转过头;慢拖拖不动时换成快快划一下
-            drag = { points, slow -> drag(points, if (slow) WHEEL_DRAG_MS else WHEEL_SWIPE_MS, bow = false) },
+            drag = { points, slow -> drag(points, if (slow) WHEEL_DRAG_MS else WHEEL_SWIPE_MS, bow = false).sent },
             ocr = { readVisibleText() },
             imeShown = { textInput.imeBox() != null },
             back = { injectKey(KeyEvent.KEYCODE_BACK) },
@@ -370,7 +383,7 @@ class AndroidScreen(
     internal fun isSystemPackage(pkg: String): Boolean = pkg in systemPickers || systemPackages.getOrPut(pkg) {
         val flags = runCatching { a11y.packageManager.getApplicationInfo(pkg, 0).flags }.getOrNull()
         if (flags != null) flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
-        else runCatching { shell.isSystemPackage(pkg) }.getOrDefault(false)
+        else shellCall("isSystemPackage", false) { shell.isSystemPackage(pkg) }
     }
 
     internal fun appLabel(pkg: String): String? = runCatching {
@@ -387,15 +400,15 @@ class AndroidScreen(
 
     internal fun readProfiles(): Map<String, List<String>>? {
         val me = myUser
-        val users = AppProfiles.parseUsers(runCatching { shell.listUsers() }.getOrNull() ?: return null).filter { it.id != me && it.running }
+        val users = AppProfiles.parseUsers(shellCall("listUsers", null) { shell.listUsers() } ?: return null).filter { it.id != me && it.running }
         return AppProfiles.alsoIn(users.associateWith { u ->
-            AppProfiles.parsePackages(runCatching { shell.listPackages(u.id) }.getOrNull() ?: return null)
+            AppProfiles.parsePackages(shellCall("listPackages", null) { shell.listPackages(u.id) } ?: return null)
         })
     }
 
     /** 能打开的另一份 App(规则见 [AppCopies],内置助手判哪几份用户能用);每次现问,问不到为空。 */
     override suspend fun appCopies(): List<AppCopy> = withContext(Dispatchers.IO) {
-        runCatching { AppCopyReader.read(shell, listApps()) }.getOrNull().orEmpty()
+        runSuspendCatching { AppCopyReader.read(shell, listApps()) }.getOrNull().orEmpty()
             .also { copies -> copiedPackages = copiedPackages + copies.map { it.packageName } }
     }
 
@@ -403,7 +416,7 @@ class AndroidScreen(
     @Volatile internal var copiedPackages: Set<String> = emptySet()
 
     /** 任务所属的用户;任务不存在或问不到为 -1。 */
-    internal fun userOf(task: Int): Int = if (task < 0) -1 else runCatching { shell.userOfTask(task) }.getOrDefault(-1)
+    internal fun userOf(task: Int): Int = if (task < 0) -1 else shellCall("userOfTask", -1) { shell.userOfTask(task) }
 
     // ---------- 核实 ----------
 
@@ -413,11 +426,11 @@ class AndroidScreen(
      */
     internal suspend fun verified(
         relocatedTo: String? = null,
-        fallback: (suspend (EventClock) -> Boolean)? = null,
+        fallback: (suspend (EventClock) -> GestureDelivery)? = null,
         retryWhenUnchanged: Boolean = true,
         /** 这一下落在屏幕上的位置(像素);给了就在粗格子判「没变」后再比一比它周围的一小块画面(见 [spotSettled])。 */
         spot: Pair<Int, Int>? = null,
-        action: suspend () -> Boolean,
+        action: suspend () -> GestureDelivery,
     ): ActionResult {
         spill.lateSpill()?.let { return ActionResult.Failed("opened_elsewhere", spill.hintLateSpill(it.opened)) }
         val beforeTree = treeHash()
@@ -430,17 +443,21 @@ class AndroidScreen(
         val w = spill.armSpillWatch()
         val clock = eventClock()
         clock.mark()
-        val changed = if (StepTimer.measure(StepTimer.Part.Gesture) { action() }) {
+        var delivery = StepTimer.measure(StepTimer.Part.Gesture) { action() }
+        if (delivery == GestureDelivery.BLOCKED) return ActionResult.Failed("action_failed", "The window under the target changed before the touch landed, so nothing was touched. Read the screen again.")
+        val changed = if (delivery.sent) {
             val retry: (suspend () -> Boolean)? = if (backup != null) {
                 {
                     if (!handedOver() && ScreenReader.topPackage(windows()) == beforePkg && textInput.imeBounds() == beforeIme) {
-                        backup(clock)
+                        delivery = backup(clock)
+                        delivery.sent
                     } else false
                 }
             } else null
             awaitChange(clock, beforeTree, beforeFrame, retry)
-        } else if (fallback != null) {
-            if (fallback(clock)) awaitChange(clock, beforeTree, beforeFrame) else null
+        } else if (fallback != null && delivery == GestureDelivery.NOT_SENT) {
+            delivery = fallback(clock)
+            if (delivery.sent) awaitChange(clock, beforeTree, beforeFrame) else null
         } else {
             null
         } ?: return ActionResult.Failed("action_failed")
@@ -449,7 +466,12 @@ class AndroidScreen(
         // 从挪回来的任务里又打开了一个的,一并算进去
         val profile = spill.adoptFromAdopted(w)
         val spilled = spill.takeSpill(w)
-        return ok(changed = changed || settled || spilled?.opened?.pulledBack == true, relocatedTo = relocatedTo, spill = spilled, inProfile = profile)
+        val unconfirmed = delivery == GestureDelivery.UNCONFIRMED
+        return ok(
+            changed = changed || settled || spilled?.opened?.pulledBack == true, relocatedTo = relocatedTo, spill = spilled, inProfile = profile,
+            verification = if (unconfirmed) Verification.UNKNOWN else null,
+            hint = if (unconfirmed) "The gesture may have taken effect. Check the screen before trying again." else null,
+        )
     }
 
     // ---------- 开到用户主屏上的 ----------
@@ -509,7 +531,7 @@ class AndroidScreen(
             ScreenReader.topPackage(windows()),
             // 从用户主屏挪回来的(及从它们里面打开的)也是目标 App 这一路打开的
             sameTask = {
-                val top = runCatching { shell.topTaskId(displayId) }.getOrDefault(-1)
+                val top = shellCall("topTaskId", -1) { shell.topTaskId(displayId) }
                 top >= 0 && (target != null && target.taskId == top || top in spill.adopted)
             },
             partOfTask = chooserPackage?.let { systemPickers + it } ?: systemPickers,
@@ -518,7 +540,7 @@ class AndroidScreen(
             // 只在目标是另一份、或这个 App 列出过另一份时才问任务(只装一份的 App 每个动作不多问两次)
             otherCopy = {
                 target != null && target.userId >= 0 && (target.userId != myUser || target.packageName in copiedPackages) && run {
-                    val top = runCatching { shell.topTaskId(displayId) }.getOrDefault(-1)
+                    val top = shellCall("topTaskId", -1) { shell.topTaskId(displayId) }
                     top >= 0 && top != target.taskId && top !in spill.adopted && userOf(top).let { it >= 0 && it != target.userId }
                 }
             },
@@ -532,7 +554,7 @@ class AndroidScreen(
     internal suspend fun adoptTargetTask(): String? {
         val t = _target.value ?: return null
         if (t.taskId >= 0 || foregroundTaskPackage() != t.packageName) return null
-        val task = runCatching { shell.topTaskId(displayId) }.getOrDefault(-1)
+        val task = shellCall("topTaskId", -1) { shell.topTaskId(displayId) }
         if (task < 0) return null
         val user = userOf(task)
         _target.value = TargetApp(t.packageName, task, user)
@@ -568,7 +590,7 @@ class AndroidScreen(
         val t = _target.value ?: return null
         if (requestedUser == null && t.packageName !in copiedPackages && (t.userId < 0 || t.userId == myUser)) return null
         if (foregroundTaskPackage() != t.packageName) return null
-        val user = userOf(runCatching { shell.topTaskId(displayId) }.getOrDefault(-1)).takeIf { it >= 0 } ?: return null
+        val user = userOf(shellCall("topTaskId", -1) { shell.topTaskId(displayId) }).takeIf { it >= 0 } ?: return null
         return (if (user == myUser) OpenedElsewhere.MAIN_PROFILE else OpenedElsewhere.OTHER_PROFILE) to user
     }
 
@@ -720,7 +742,10 @@ class AndroidScreen(
         const val INPUT_BIND_WAIT_MS = 400L
         const val INPUT_BIND_POLL_MS = 50L
         const val SAME_FIELD_SIZE = 0.03
-        val SEARCH_WORDS = listOf("搜索", "搜一搜", "查找", "search")
+        /** 中文、英文:名字里包含就算。 */
+        val SEARCH_WORDS = UiWords.of(UiWord.SEARCH, "zh", "en") + UiWords.of(UiWord.SEARCH_MORE)
+        /** 其余语言的「搜索」(词库 [UiWords]),按整词认。 */
+        val SEARCH_WORDS_BEYOND = UiWords.beyond(UiWord.SEARCH)
         const val HINT_READBACK_FROZEN = "The field keeps reporting the same text, so what was typed could not be read back; " +
             "but new text containing it appeared on the screen after typing (e.g. suggestions), so the app seems to have received it. Observe to check before submitting."
         const val HINT_SHARE_PICKER = "The system is asking which of the app's share screens to use (the screen lists them). " +

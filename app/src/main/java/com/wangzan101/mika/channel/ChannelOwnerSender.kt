@@ -4,11 +4,13 @@ import android.content.Context
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.core.cap.channel.ChannelOwnerPort
 import com.wangzan101.mika.core.cap.channel.ChannelOwnerResult
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.run.Channel
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.Delivery
 import com.wangzan101.mika.core.run.DeliveryState
 import com.wangzan101.mika.core.run.Outbox
+import com.wangzan101.mika.diag.MikaLog
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
 
@@ -86,8 +88,9 @@ fun pushToOwnerChannel(context: Context, key: String, text: String, preferred: C
     app.appScope.launch {
         runCatching {
             val peer = app.ownerNoticePeer(preferred) ?: return@launch
-            app.channels.sendOwnerNotice(app.outbox, key, text, peer)
-        }
+            val state = app.channels.sendOwnerNotice(app.outbox, key, text, peer)
+            if (state != DeliveryState.Delivered) MikaLog.w(TAG, "owner push to ${peer.channelId} ended $state")
+        }.onFailure { MikaLog.w(TAG, "owner push failed", it) }
     }
 }
 
@@ -103,4 +106,6 @@ internal suspend fun RemoteChannels.sendOwnerNotice(outbox: Outbox, key: String,
 }
 
 private fun sha256(text: String): String = MessageDigest.getInstance("SHA-256")
-    .digest(text.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }.take(16)
+    .digest(text.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }.takeWhole(16)
+
+private const val TAG = "MikaChannel"

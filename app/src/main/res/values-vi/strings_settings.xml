@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="language_title">Ngôn ngữ</string>
-    <string name="language_prompt_title">Ngôn ngữ</string>
-    <string name="language_prompt_hint">Chọn ngôn ngữ Mika dùng để suy nghĩ, tường thuật bước và trả lời.</string>
-    <string name="language_search_hint">Tìm kiếm ngôn ngữ</string>
-    <string name="language_prompt_confirm">Xác nhận</string>
-    <string name="language_prompt_dismiss">Để sau</string>
     <string name="language_system">Theo hệ thống</string>
     <string name="settings_language_appearance">Ngôn ngữ &amp; giao diện</string>
     <string name="settings_model">Mô hình</string>

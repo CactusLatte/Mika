@@ -3,6 +3,7 @@ package com.wangzan101.mika.cap.phone.a11y
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.screen.uistate.OpenedElsewhere
 import com.wangzan101.mika.core.screen.uistate.ScreenCheck
 import com.wangzan101.mika.core.screen.uistate.ScreenDiagnosis
@@ -11,6 +12,7 @@ import com.wangzan101.mika.core.screen.uistate.ScreenFacts
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
 import com.wangzan101.mika.core.screen.uistate.VisibleTextLine
 import com.wangzan101.mika.core.screen.visual.FrameGrid
+import com.wangzan101.mika.shell.shellCall
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -101,9 +103,9 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
      */
     internal fun foregroundTaskPackage(): String? {
         if (!screen.hasDisplay) return null
-        val task = runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)
+        val task = shellCall("topTaskId", -1) { screen.shell.topTaskId(screen.displayId) }
         if (task < 0) return null
-        return runCatching { screen.shell.packageOfTask(task) }.getOrNull()?.takeIf { it.isNotBlank() }
+        return shellCall("packageOfTask", null) { screen.shell.packageOfTask(task) }?.takeIf { it.isNotBlank() }
     }
 
     /**
@@ -115,9 +117,9 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
         emitAll(screen.a11y.windowChanges())
     }.conflate().mapNotNull {
         if (!screen.hasDisplay) return@mapNotNull null
-        val task = runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)
+        val task = shellCall("topTaskId", -1) { screen.shell.topTaskId(screen.displayId) }
         if (task < 0) return@mapNotNull null
-        val pkg = runCatching { screen.shell.packageOfTask(task) }.getOrNull()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        val pkg = shellCall("packageOfTask", null) { screen.shell.packageOfTask(task) }?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
         AndroidScreen.TargetApp(pkg, task, screen.userOf(task))
     }.distinctUntilChanged { a, b -> a.packageName == b.packageName && a.userId == b.userId }
 
@@ -220,7 +222,7 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
             }
             try {
                 fun matched(): Boolean = when (condition) {
-                    "activity" -> runCatching { screen.shell.topActivity(screen.displayId)?.contains(value, true) == true }.getOrDefault(false)
+                    "activity" -> shellCall("topActivity", false) { screen.shell.topActivity(screen.displayId)?.contains(value, true) == true }
                     else -> {
                         val r = read()
                         val exists = r.windows.any { w ->
@@ -260,7 +262,7 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
                     else -> true
                 }
             }
-            ScreenEvent(AccessibilityEvent.eventTypeToString(event.eventType), event.packageName?.toString(), event.text.joinToString(" ").take(2_000))
+            ScreenEvent(AccessibilityEvent.eventTypeToString(event.eventType), event.packageName?.toString(), event.text.joinToString(" ").takeWhole(2_000))
         }
     }
 
@@ -277,7 +279,7 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
                 }
             }
             .map { event -> ScreenEvent(AccessibilityEvent.eventTypeToString(event.eventType), event.packageName?.toString(),
-                event.text.joinToString(" ").ifBlank { event.className?.toString().orEmpty() }.take(2_000)) }
+                event.text.joinToString(" ").ifBlank { event.className?.toString().orEmpty() }.takeWhole(2_000)) }
         withTimeoutOrNull(durationMs) { stream.take(maxEvents).collect { collected += it } }
         collected
     }

@@ -162,11 +162,8 @@ internal const val DEFAULT_MODEL_READ_TIMEOUT_SECONDS = 120
 /** 各用途备援链最长几位。 */
 internal const val MAX_FALLBACKS = 8
 
-/**
- * 临时:真机验证「折叠后任务还能干完」之前,给所有模型每 16 轮折一次历史(超出 keepRecent 后);
- * 验证通过后改为设置项或按模型调,再删掉这个常量。
- */
-internal const val TEMP_COMPACTION_EVERY_ROUNDS = 16
+/** 所有模型都每 16 轮折一次历史(超出 keepRecent 后)。 */
+internal const val COMPACTION_EVERY_ROUNDS = 16
 
 /** 留空的窗口沿用所选模型配置，留空的触发点交给核心自动计算，留空的读超时用全局默认(120 秒)。 */
 data class ModelContextSettings(val windowTokens: Int? = null, val triggerTokens: Int? = null, val readTimeoutSeconds: Int? = null) {

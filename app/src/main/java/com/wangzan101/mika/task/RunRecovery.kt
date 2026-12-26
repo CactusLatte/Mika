@@ -2,6 +2,7 @@ package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.R
+import com.wangzan101.mika.core.workspace.runSuspendCatching
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.core.agent.StopSummary
@@ -76,7 +77,7 @@ class RunRecovery(
         scope.launch {
             lock.withLock {
                 store.all().filter { it.phase == RunPhase.Interrupted && !told(it) }
-                    .forEach { run -> runCatching { settle(run) } }
+                    .forEach { run -> runSuspendCatching { settle(run) } }
             }
         }
     }
@@ -109,7 +110,7 @@ class RunRecovery(
         } else {
             val said = run.userText ?: run.goal
             val turnId = interruptedNotice(run.id.value)
-            if (conversations.turns(run.threadId).none { it.runId == turnId }) {
+            if (!conversations.hasRun(run.threadId, turnId)) {
                 val reason = tr(R.string.recover_interrupted_turn)
                 val summary = interruptedSummary(run, said)
                 // 带上运行创建时的对话代次:对话删过(代次已加一)的,这次补写不把它写回来

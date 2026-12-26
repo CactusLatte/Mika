@@ -21,8 +21,8 @@ android {
         applicationId = "com.wangzan101.mika"
         minSdk = 29
         targetSdk = 35
-        versionCode = 72
-        versionName = "0.1.71"
+        versionCode = 74
+        versionName = "0.1.73"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
         // 关于页版本号后的 Beta 标记;出正式版时改成 false
@@ -126,11 +126,18 @@ android {
     lint {
         baseline = file("lint-baseline.xml")
         lintConfig = file("lint.xml")
+        // 只查进 APK 的代码;单测和设备测试的源码不分析(占 lint 一大半时间)
+        ignoreTestSources = true
     }
 }
 
 kotlin {
     jvmToolchain(17)
+}
+
+// 测试大量用协程测试库的实验 API(advanceUntilIdle、runCurrent……):整个测试源码集一次 opt-in,不让同一条警告淹掉别的
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    if (name.endsWith("TestKotlin")) compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
 }
 
 val tailscaleBinary = tasks.register<Exec>("tailscaleBinary") {

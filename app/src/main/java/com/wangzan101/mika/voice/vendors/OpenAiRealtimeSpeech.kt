@@ -1,7 +1,7 @@
 package com.wangzan101.mika.voice.vendors
 
 import com.wangzan101.mika.calls.OpenAiCallProtocol
-import com.wangzan101.mika.calls.VolcRealtimeException
+import com.wangzan101.mika.calls.RealtimeException
 import com.wangzan101.mika.calls.VolcRealtimeProtocol
 import com.wangzan101.mika.calls.VolcRealtimeProtocol.string
 import com.wangzan101.mika.core.model.ModelError
@@ -82,11 +82,11 @@ internal object OpenAiRealtimeSpeech {
     }
 
     fun event(text: String): Event? {
-        val frame = VolcRealtimeProtocol.parse(text, VolcRealtimeProtocol.OPENAI_MAX_FRAME_CHARS)
+        val frame = VolcRealtimeProtocol.parse(text, OpenAiCallProtocol.MAX_FRAME_CHARS)
             ?: throw ModelError.BadResponse("not a realtime event")
         return when (frame.string("type")) {
             "response.output_audio.delta" -> Event.Audio(
-                VolcRealtimeProtocol.pcm(frame, VolcRealtimeProtocol.OPENAI_MAX_OUTPUT_BYTES)
+                VolcRealtimeProtocol.pcm(frame, OpenAiCallProtocol.MAX_OUTPUT_BYTES)
                     ?: throw TtsError.BadAudio("audio delta is not valid PCM"),
             )
             "response.done" -> {
@@ -101,8 +101,8 @@ internal object OpenAiRealtimeSpeech {
     }
 
     private fun error(error: JsonObject?): ModelError = when (OpenAiCallProtocol.errorKind(error)) {
-        VolcRealtimeException.Kind.AUTH -> ModelError.Auth()
-        VolcRealtimeException.Kind.RATE_LIMITED ->
+        RealtimeException.Kind.AUTH -> ModelError.Auth()
+        RealtimeException.Kind.RATE_LIMITED ->
             if (error?.string("code") == "insufficient_quota") ModelError.QuotaExceeded() else ModelError.RateLimited(null)
         else -> if (error?.string("code") == "model_not_found") ModelError.ModelNotFound(detail = error.string("message").orEmpty())
         else ModelError.Server(0, error?.string("message") ?: error?.string("code"))

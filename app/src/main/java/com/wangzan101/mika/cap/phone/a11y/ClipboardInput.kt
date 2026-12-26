@@ -9,6 +9,7 @@ import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.POLL_MS
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.WEB_VIEW
 import com.wangzan101.mika.cap.phone.shell.AsciiTextKeys
 import com.wangzan101.mika.cap.phone.shell.ShellService
+import com.wangzan101.mika.shell.shellCall
 
 // 写字进输入框:直接 SET_TEXT,或选中原内容后经剪贴板粘贴。都是 [AndroidScreen] 上的扩展,和它同包。
 
@@ -66,12 +67,12 @@ internal fun AndroidScreen.withClipboardText(text: String, action: () -> Int): I
     clipLock.lock()
     try {
         clipHeld(true)
-        val set = runCatching { shell.setClipText(text) }.getOrDefault(ShellService.CLIP_FAILED)
-        runCatching { shell.savedClipText() }.getOrNull()?.let { clipSaved(it, text) }
+        val set = shellCall("setClipText", ShellService.CLIP_FAILED) { shell.setClipText(text) }
+        shellCall("savedClipText", null) { shell.savedClipText() }?.let { clipSaved(it, text) }
         if (set != ShellService.CLIP_SET) return null
         return action()
     } finally {
-        val restored = runCatching { shell.restoreClip() }.getOrDefault(false)
+        val restored = shellCall("restoreClip", false) { shell.restoreClip() }
         try {
             if (restored) clipHeld(false)
         } finally {

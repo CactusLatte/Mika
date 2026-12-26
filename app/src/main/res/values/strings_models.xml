@@ -9,8 +9,6 @@
     <string name="model_context_range">Allowed range (tokens) · %1$d–%2$d</string>
     <string name="model_context_effective">Effective budget (tokens) · Window %1$d · Trigger %2$d</string>
     <string name="model_context_save_failed">Could not save these settings. Reopen the model and try again.</string>
-    <string name="models_lead">Pick which model does each job under “Roles”; models come from the providers connected below.</string>
-    <string name="models_roles">Roles</string>
     <string name="models_providers">Providers</string>
     <plurals name="models_providers_count">
         <item quantity="one">%1$d provider</item>
@@ -39,7 +37,6 @@
     <string name="models_list_failed">Couldn’t list models</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">Saved</string>
-    <string name="models_change">Change</string>
     <string name="models_change_key">Change API key</string>
     <string name="save">Save</string>
     <string name="models_models">Models</string>

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.screen.uistate
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.net.UrlHost
 import com.wangzan101.mika.core.prompt.Feedback
 import com.wangzan101.mika.core.learn.replay.Anchors
@@ -263,7 +264,7 @@ internal class Interfaces(
             return Described.Failed(failCode(DIALOG_OPEN_CODE))
         }
         val observe = session.surface.family.tool("observe")
-        val shown = text.trim().take(80)
+        val shown = text.trim().takeWhole(80)
         val m = DescribedTarget.match(snap.elements, ElementQuery(text, role, field = verb == Verb.TypeText))
         if (m !is DescribedMatch.Found) session.clearPrimed()
         return when (m) {
@@ -272,15 +273,15 @@ internal class Interfaces(
                     mapOf("ref" to JsonPrimitive(m.element.ref), "snapshotId" to JsonPrimitive(snap.snapshotId))),
                 m.element,
                 // 不是完全相同的名字:如实说出按描述对上的是哪个
-                if (m.exact) null else JsonObject(mapOf("resolvedFrom" to JsonPrimitive(shown), "matched" to JsonPrimitive(m.element.name.take(80)),
+                if (m.exact) null else JsonObject(mapOf("resolvedFrom" to JsonPrimitive(shown), "matched" to JsonPrimitive(m.element.name.takeWhole(80)),
                     "matchedRef" to JsonPrimitive(m.element.ref), "snapshotId" to JsonPrimitive(snap.snapshotId))),
             )
             is DescribedMatch.Ambiguous -> Described.Failed(fail("element_ambiguous", Feedback.format("described.ambiguous",
                 "text" to shown, "count" to m.candidates.size, "snapshot" to snap.snapshotId,
                 "candidates" to m.candidates.take(DESCRIBED_LISTED).joinToString("; ") { e ->
-                    val near = DescribedTarget.neighbour(e, snap.elements)?.let { " near 「${it.take(30)}」" }.orEmpty()
+                    val near = DescribedTarget.neighbour(e, snap.elements)?.let { " near 「${it.takeWhole(30)}」" }.orEmpty()
                     val off = if (DescribedTarget.usable(e, verb == Verb.TypeText)) "" else " (not actionable)"
-                    "${e.ref} ${e.role} 「${e.name.take(40)}」 at ${e.bounds}$near$off"
+                    "${e.ref} ${e.role} 「${e.name.takeWhole(40)}」 at ${e.bounds}$near$off"
                 })))
             DescribedMatch.None -> {
                 // 打字而这一屏的树缺了一块或不能用:树里对不上不等于屏上没有,改看图找这个框

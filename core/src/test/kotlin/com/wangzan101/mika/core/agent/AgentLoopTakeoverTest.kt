@@ -22,7 +22,6 @@ import com.wangzan101.mika.core.screen.observation.Observation
 import com.wangzan101.mika.core.tool.FakeScreen
 import com.wangzan101.mika.core.tool.HandBack
 import com.wangzan101.mika.core.tool.HandBackOutcome
-import com.wangzan101.mika.core.safety.verify.Verifier
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
@@ -47,7 +46,6 @@ private fun tools(vararg calls: Part.ToolCall) = ModelReply(calls.toList(), Stop
 private fun text(s: String) = ModelReply(listOf(Part.Text(s)), StopReason.EndTurn, null)
 private const val ANSWER = "付好了"
 private fun finish() = com.wangzan101.mika.core.testing.answerReply("付好了")
-private const val FAIL = """{"checks": [{"criterion": "已付款", "status": "unmet", "quote": null}], "verdict": "fail", "reason": "接管被跳过,没有付款"}"""
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AgentLoopTakeoverTest {
@@ -61,9 +59,9 @@ class AgentLoopTakeoverTest {
     /** 跑到等待接管,交回 [back],返回结束状态和交回后的那次模型请求里的最后一条消息。 */
     private suspend fun TestScope.handBack(
         back: HandBack, main: FakeModel = FakeModel(tools(takeover()), finish()),
-        verifier: Verifier? = null, sink: RunSink = RunSink.NONE,
+        sink: RunSink = RunSink.NONE,
     ): Pair<TaskState, AgentLoop> {
-        val l = AgentLoop(main, toolDispatcher(FakeScreen()), "BASE", sink = sink, verifier = verifier)
+        val l = AgentLoop(main, toolDispatcher(FakeScreen()), "BASE", sink = sink)
         val run = async { l.run("t") }
         advanceUntilIdle()
         assertTrue(l.state.value.toString(), l.state.value is TaskState.WaitingTakeover)
@@ -111,17 +109,14 @@ class AgentLoopTakeoverTest {
     }
 
     @Test fun skippedIsNotSuccess() = runTest {
-        // 跳过后模型直接回答:付款是不可逆的事,另请核查;核查器拿到的动作清单写明接管被跳过,判不通过,回答标成未确认
-        val main = FakeModel(tools(takeover("""{"reason":"payment","message":"请付款","amount":"¥89.00"}""")), finish(), finish(), finish())
-        val checker = FakeModel(text(FAIL), text(FAIL), text(FAIL))
-        val (end, _) = handBack(HandBack(HandBackOutcome.skipped), main, verifier = Verifier(checker, null))
+        // 跳过后工具结果如实告诉模型接管被跳过、不算办成;证据的接管清单里也记着
+        val main = FakeModel(tools(takeover("""{"reason":"payment","message":"请付款","amount":"¥89.00"}""")), finish())
+        val (_, l) = handBack(HandBack(HandBackOutcome.skipped), main)
         val r = main.takeoverResult()
         assertFalse(r["ok"]!!.jsonPrimitive.boolean)
         assertEquals("skipped", r.s("outcome")); assertEquals("takeover_skipped", r.s("reason"))
         assertEquals("false", r.s("counts_as_failure")); assertEquals(UserExchange.NO_HANDBACK_NOTE, r.s("note"))
-        val verifierPrompt = checker.requests.first().joinToString("\n") { m -> m.parts.filterIsInstance<Part.Text>().joinToString { it.text } }
-        assertTrue(verifierPrompt, "hand_to_user(payment) 接管被跳过" in verifierPrompt)
-        assertTrue(end.toString(), end is TaskState.Succeeded && !end.verified && end.unconfirmed.isNotEmpty())
+        assertTrue(l.tools.evidence(fresh = false).takeovers.single(), "hand_to_user(payment) 接管被跳过" in l.tools.evidence(fresh = false).takeovers.single())
     }
 
     @Test fun handBackWithRestoreFailureReturnsRecoverableToolError() = runTest {

@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="language_title">اللغة</string>
-    <string name="language_prompt_title">اللغة</string>
-    <string name="language_prompt_hint">اختر اللغة التي يستخدمها Mika للتفكير وشرح الخطوات والردود.</string>
-    <string name="language_search_hint">البحث عن لغة</string>
-    <string name="language_prompt_confirm">تأكيد</string>
-    <string name="language_prompt_dismiss">ليس الآن</string>
     <string name="language_system">اتباع لغة النظام</string>
     <string name="settings_language_appearance">اللغة والمظهر</string>
     <string name="settings_model">النموذج</string>

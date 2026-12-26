@@ -1,5 +1,7 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.core.workspace.runCatchingLogged
 import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.i18n.tr
 import android.app.AlarmManager
@@ -31,7 +33,7 @@ import com.wangzan101.mika.core.trigger.TriggerSnapshot
 import com.wangzan101.mika.core.trigger.TriggerWindow
 import com.wangzan101.mika.core.trigger.TriggerWindowState
 import com.wangzan101.mika.core.trigger.rescheduledTo
-import com.wangzan101.mika.core.trigger.reopenedIfRanAndMoved
+import com.wangzan101.mika.core.trigger.TriggerEdit
 import com.wangzan101.mika.core.trigger.EditedSchedule
 import com.wangzan101.mika.core.trigger.afterCheck
 import com.wangzan101.mika.core.trigger.conditionCheckGoal
@@ -56,10 +58,19 @@ internal const val SCHEDULE_UNCERTAIN_RUN_PREFIX = "schedule-uncertain:"
 object TriggerRuntime {
     private var recovered = false
     /** 存下并布置闹钟;系统没准许准时闹钟(到点可能不准时或起不来)时引导用户去开一次,结果里照实说有没有提示到。 */
-    @Synchronized fun schedule(context: Context, definition: TriggerDefinition, original: TriggerDefinition? = null): Scheduled {
+    @Synchronized fun schedule(context: Context, definition: TriggerDefinition): Scheduled {
         val store = store(context)
-        if (original != null) check(store.edit(definition, original)) { tr(R.string.trigger_deleted) }
-        else store.upsert(definition)
+        store.upsert(definition)
+        return armed(context, store, definition)
+    }
+
+    /** 计划页保存编辑:配置换成新的,运行状态留在存储里(见 [com.wangzan101.mika.core.trigger.edited])。 */
+    @Synchronized fun edit(context: Context, id: String, edit: TriggerEdit): Scheduled {
+        val store = store(context)
+        return armed(context, store, checkNotNull(store.edit(id, edit)) { tr(R.string.trigger_deleted) })
+    }
+
+    private fun armed(context: Context, store: FileTriggerStore, definition: TriggerDefinition): Scheduled {
         engine(context, store).rearm(System.currentTimeMillis())
         val granted = canScheduleExactly(context)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -72,11 +83,11 @@ object TriggerRuntime {
 
     /** 模型编辑仍限本对话；在同一锁内复核后保存，不能把已删除或换了归属的计划写回来。 */
     @Synchronized fun edit(context: Context, threadId: String, id: String,
-        change: (TriggerDefinition) -> TriggerDefinition): EditedSchedule? {
-        val current = store(context).get(id)?.takeIf { it.threadId == threadId } ?: return null
-        val plan = change(current).reopenedIfRanAndMoved(current, store(context).windows())
-        if (plan.id != id || plan.threadId != threadId) return null
-        return EditedSchedule(plan, schedule(context, plan, original = current))
+        change: (TriggerDefinition) -> TriggerEdit): EditedSchedule? {
+        val store = store(context)
+        val current = store.get(id)?.takeIf { it.threadId == threadId } ?: return null
+        val plan = store.edit(id, change(current)) ?: return null
+        return EditedSchedule(plan, armed(context, store, plan))
     }
 
     /** 系统的「闹钟和提醒」授权页(安卓 12 起)。 */
@@ -126,7 +137,7 @@ object TriggerRuntime {
     @Synchronized fun actionFailed(context: Context, key: String, reason: String) {
         val store = store(context)
         if (store.windows().none { it.key == key }) return
-        if (store.mark(key, TriggerWindowState.Failed, reason.take(160))) finishQueuedRuns(context, key)
+        if (store.mark(key, TriggerWindowState.Failed, reason.takeWhole(160))) finishQueuedRuns(context, key)
         engine(context, store).rearm(System.currentTimeMillis())
     }
 
@@ -233,7 +244,7 @@ object TriggerRuntime {
         val activeKeys = active.mapTo(mutableSetOf()) { it.key }
         // 窗口已记终态后进程退出时，补收尾还没来得及结束的排队记录。
         runs.filter { it.neverStartedScheduled && it.triggerWindowKey !in activeKeys }
-            .forEach { run -> runCatching { app.runStore.save(run.copy(phase = RunPhase.Ended)) } }
+            .forEach { run -> runCatchingLogged("run state write") { app.runStore.save(run.copy(phase = RunPhase.Ended)) } }
         active.forEach { window ->
             val trigger = store.get(window.triggerId)
             when {
@@ -322,6 +333,7 @@ object TriggerRuntime {
         sendingReminders.add(key)
         app.appScope.launch {
             val result = runCatching { app.channels.sendOwnerNotice(app.outbox, REMINDER_RUN_PREFIX + key, text, peer) }
+                .onFailure { MikaLog.w("MikaTrigger", "reminder push to ${peer.channelId} failed", it) }
                 .getOrDefault(DeliveryState.Uncertain)
             runCatching {
                 synchronized(TriggerRuntime) {
@@ -344,7 +356,7 @@ object TriggerRuntime {
         if (before != null) store.get(trigger.id)?.let { store.upsert(it.revertFire(before)) }
         val conversations = ConversationStore.shared(context)
         val runId = SCHEDULE_FAILED_RUN_PREFIX + key
-        if (conversations.turns(trigger.threadId).none { it.runId == runId }) {
+        if (!conversations.hasRun(trigger.threadId, runId)) {
             conversations.append(trigger.threadId, Turn(trigger.goal, message, "failed", runId = runId))
         }
         notifyLocal(context, trigger.threadId, key, tr(R.string.trigger_not_started), message)
@@ -475,7 +487,7 @@ internal fun writeUncertainTurn(
     key: String,
 ) {
     val runId = SCHEDULE_UNCERTAIN_RUN_PREFIX + key
-    if (conversations.turns(threadId).any { it.runId == runId }) return
+    if (conversations.hasRun(threadId, runId)) return
     val epoch = runs.lastOrNull { it.triggerWindowKey == key }?.epoch
     conversations.append(threadId, Turn(goal, message, "unverified", runId = runId), runEpoch = epoch)
 }

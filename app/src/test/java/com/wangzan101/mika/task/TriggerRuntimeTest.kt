@@ -171,7 +171,7 @@ class TriggerRuntimeTest {
         assertEquals(RunId("trigger-handoff:$key"), pending?.id)
         assertEquals(3L, pending?.epoch)
 
-        val center = TaskRegistry({ ParallelLimit(2, null) }, { it }, { "run:$it" }, store = afterKill) { c, _ -> c }
+        val center = TaskCenter({ ParallelLimit(2, null) }, { it }, { "run:$it" }, store = afterKill) { c, _ -> c }
         center.tryStart(thread, "看天气", queueInConversation = true, triggerWindowKey = key)
 
         val reopened = FileRunStateStore(file).all()

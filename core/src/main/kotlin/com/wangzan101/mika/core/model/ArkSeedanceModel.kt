@@ -198,7 +198,7 @@ class ArkSeedanceModel(
         val error = task["error"] as? JsonObject
         val message = (error?.get("message") as? JsonPrimitive)?.contentOrNull
         val code = (error?.get("code") as? JsonPrimitive)?.contentOrNull
-        return listOfNotNull(code, message).joinToString(": ").take(300).ifBlank { "video task failed" }
+        return listOfNotNull(code, message).joinToString(": ").takeWhole(300).ifBlank { "video task failed" }
     }
 
     companion object {

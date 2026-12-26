@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="language_title">تىل</string>
-    <string name="language_prompt_title">تىل مايىللىقى</string>
-    <string name="language_prompt_hint">مۇكانىڭ ئويلىنىش، ئىجرا قەدەملىرىنى بايان قىلىش ۋە جاۋاب قايتۇرۇشتا ئىشلىتىدىغان تىلىنى تاللاڭ.</string>
-    <string name="language_search_hint">تىل ئىزدەش</string>
-    <string name="language_prompt_confirm">جەزملەش</string>
-    <string name="language_prompt_dismiss">ھازىرچە تەڭشىمەسلىك</string>
     <string name="language_system">سىستېمىغا ئەگىشىش</string>
     <string name="settings_language_appearance">تىل ۋە كۆرۈنۈش</string>
     <string name="settings_model">مودېل</string>

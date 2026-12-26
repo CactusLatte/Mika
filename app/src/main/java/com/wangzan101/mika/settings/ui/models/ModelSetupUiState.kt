@@ -5,6 +5,7 @@ import com.wangzan101.mika.core.model.chatgpt.signInWithChatGpt
 import com.wangzan101.mika.core.model.ApiKeyText
 import com.wangzan101.mika.core.model.ModelGroup
 import com.wangzan101.mika.core.model.ModelRole
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.net.LocalHosts
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.settings.ModelOption
@@ -169,7 +170,7 @@ data class AddForm(
     val defaultName: String
         get() = when {
             isCloudflare && accountId.isNotBlank() -> {
-                val shortId = if (accountId.length >= 8) "${accountId.take(4)}…${accountId.takeLast(4)}" else accountId
+                val shortId = if (accountId.length >= 8) "${accountId.takeWhole(4)}…${accountId.takeLast(4)}" else accountId
                 "$preset ($shortId)"
             }
             else -> ProviderConnection.nameForUrl(baseUrl)

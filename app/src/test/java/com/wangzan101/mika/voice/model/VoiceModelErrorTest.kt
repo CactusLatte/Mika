@@ -1,6 +1,6 @@
 package com.wangzan101.mika.voice.model
 
-import com.wangzan101.mika.calls.VolcRealtimeException
+import com.wangzan101.mika.calls.RealtimeException
 import com.wangzan101.mika.core.model.ModelError
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -16,7 +16,7 @@ class VoiceModelErrorTest {
     fun `model unavailable realtime failure stays unsupported`() {
         assertEquals(
             VoiceErrorCategory.UNSUPPORTED,
-            VoiceModelError.from(VolcRealtimeException(VolcRealtimeException.Kind.MODEL_UNAVAILABLE)).category,
+            VoiceModelError.from(RealtimeException(RealtimeException.Kind.MODEL_UNAVAILABLE)).category,
         )
     }
 }

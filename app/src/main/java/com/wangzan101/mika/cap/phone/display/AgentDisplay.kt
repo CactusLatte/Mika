@@ -13,6 +13,7 @@ import android.os.SystemClock
 import android.view.Surface
 import com.wangzan101.mika.media.copyStridedFrame
 import com.wangzan101.mika.shell.IMikaShell
+import com.wangzan101.mika.shell.shellCall
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -224,7 +225,7 @@ class AgentDisplay(
         if (released) return
         released = true
         ScreenAccessibility.releaseDisplayClock(displayId)
-        runCatching { shell.releaseDisplay(displayId) }
+        shellCall("releaseDisplay", Unit) { shell.releaseDisplay(displayId) }
         closeLocal()
         _frames.value = null
     }

@@ -9,8 +9,6 @@
     <string name="model_context_range">可填 %1$d–%2$d 個 token</string>
     <string name="model_context_effective">生效視窗 %1$d · 觸發點 %2$d 個 token</string>
     <string name="model_context_save_failed">未能儲存設定，請重新開啟模型再試。</string>
-    <string name="models_lead">每件事用哪個模型，在「用途」裡選；模型來自下面連好的服務商。</string>
-    <string name="models_roles">用途</string>
     <string name="models_providers">服務商</string>
     <plurals name="models_providers_count">
         <item quantity="other">%1$d 家</item>
@@ -38,7 +36,6 @@
     <string name="models_list_failed">列模型失敗</string>
     <string name="models_url">網址</string>
     <string name="models_key_saved">已儲存</string>
-    <string name="models_change">更換</string>
     <string name="models_change_key">更換 API Key</string>
     <string name="save">儲存</string>
     <string name="models_models">模型</string>

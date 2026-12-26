@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.voice.model.TtsProtocol
 import com.wangzan101.mika.core.model.ImageCapabilities
 import com.wangzan101.mika.core.model.KeyPoolManager
 import com.wangzan101.mika.core.model.ListedModel

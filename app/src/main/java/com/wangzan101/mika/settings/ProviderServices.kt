@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.voice.model.TtsProtocol
 import com.wangzan101.mika.core.model.ApiKeyText
 import com.wangzan101.mika.core.model.KeyPoolManager
 import com.wangzan101.mika.core.model.Capabilities
@@ -51,18 +52,13 @@ import com.wangzan101.mika.settings.ProviderStore.Companion.adapterFor
 import com.wangzan101.mika.settings.ProviderStore.Companion.get
 
 // 服务商存储:主动任务计量、搜索接地、语音与图像模型、探测与列模型
-/**
- * 主动能力用的模型:轻量模型,没有时用主模型;用量记在 [UsagePurpose.Proactive] 名下。
- * 每次请求前只查主动能力自己的每日预算(见 [ProactiveBudget]),不查也不占服务商的每日预算。
- */
-fun ProviderStore.proactiveModel(session: ModelSession = ModelSession.fresh(), call: ProactiveCall = ProactiveCall.Triage): ChatModel? =
-    proactiveTargeted(call, session)?.model
-
-/** [proactiveModel] 实际会用的服务商和模型(同样先轻量、后主模型);不建模型、不读 Key。界面据此请用户确认。 */
+/** 主动能力([proactiveTargeted])实际会用的服务商和模型(先轻量、后主模型);不建模型、不读 Key。界面据此请用户确认。 */
 fun ProviderStore.proactiveTarget(): TriageTarget? = proactiveConfig()?.let { (_, cfg) -> targetOf(cfg) }
 
 /**
- * 主动能力的模型(同 [proactiveModel]),连同建它用的那条配置对应的服务商和模型:两样出自同一次读配置。
+ * 主动能力用的模型:轻量模型,没有时用主模型;用量记在 [UsagePurpose.Proactive] 名下。
+ * 每次请求前只查主动能力自己的每日预算(见 [ProactiveBudget]),不查也不占服务商的每日预算。
+ * 连同建它用的那条配置对应的服务商和模型一起给:两样出自同一次读配置。
  * 发请求前对着这个目标查同意,中间换了模型也不会把通知文字发给没同意过的那个。
  * [call] 是这次要发哪一种请求:回复上限跟着它定(见 [ProactiveModelSetup])。没有默认值:漏了它,回复长的那几种就会悄悄用上短上限。
  */
@@ -91,11 +87,11 @@ internal fun ProviderStore.meteredWith(
         tariff = Tariffs.forEndpoint(adapterFor(cfg, listed?.endpoint).second))
     val settings = p?.contextSettings?.get(cfg.model)
     val configured = if (settings == null) cfg.copy(capabilities = cfg.capabilities.copy(
-        compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS,
+        compactionEveryRounds = COMPACTION_EVERY_ROUNDS,
     )) else cfg.copy(capabilities = cfg.capabilities.copy(
         contextTokens = settings.windowTokens ?: cfg.capabilities.contextTokens,
         compactionTriggerTokens = settings.triggerTokens,
-        compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS,
+        compactionEveryRounds = COMPACTION_EVERY_ROUNDS,
     ))
     val roleEffort = if (useRoleEffort) effortOverride ?: _roles.value.reasoningEffort(role) else effortOverride
     // 主动能力:思考取服务商写明的最低档;回复短的那两种请求另设上限(见 ProactiveModelSetup)
@@ -218,7 +214,7 @@ fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): 
             keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
         TtsProtocol.GeminiTts -> GeminiTtsModel(p.baseUrl, key.orEmpty(), model, capabilities, client, header,
             keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
-        TtsProtocol.AndroidSystem -> null
+        else -> null
     }
 }
 

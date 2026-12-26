@@ -9,8 +9,6 @@
     <string name="model_context_range">محدودهٔ مجاز (توکن) · %1$d تا %2$d</string>
     <string name="model_context_effective">بودجهٔ مؤثر (توکن) · پنجره %1$d · آستانه %2$d</string>
     <string name="model_context_save_failed">ذخیرهٔ این تنظیمات ممکن نشد. مدل را دوباره باز کنید و تلاش کنید.</string>
-    <string name="models_lead">در بخش «نقش‌ها» انتخاب کنید کدام مدل هر کار را انجام دهد؛ مدل‌ها از ارائه‌دهندگان متصل زیر انتخاب می‌شوند.</string>
-    <string name="models_roles">نقش‌ها</string>
     <string name="models_providers">ارائه‌دهندگان</string>
     <plurals name="models_providers_count">
         <item quantity="one">%1$d ارائه‌دهنده</item>
@@ -39,7 +37,6 @@
     <string name="models_list_failed">دریافت فهرست مدل‌ها ممکن نشد</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">ذخیره شده</string>
-    <string name="models_change">تغییر</string>
     <string name="models_change_key">تغییر کلید API</string>
     <string name="save">ذخیره</string>
     <string name="models_models">مدل‌ها</string>

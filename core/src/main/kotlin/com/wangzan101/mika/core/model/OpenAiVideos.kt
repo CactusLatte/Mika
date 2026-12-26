@@ -190,7 +190,7 @@ class OpenAiVideosModel(
                     })
                 "failed", "error" -> {
                     val err = o["error"] as? JsonObject
-                    throw VideoModelError.Failed((err?.let { str(it, "message") } ?: "video task failed").take(300))
+                    throw VideoModelError.Failed((err?.let { str(it, "message") } ?: "video task failed").takeWhole(300))
                 }
                 "cancelled", "canceled" -> throw VideoModelError.Failed("video task was cancelled")
                 "expired" -> throw VideoModelError.Timeout("video task expired")
@@ -213,7 +213,7 @@ class OpenAiVideosModel(
         return try {
             withContext(Dispatchers.IO) {
                 http.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) throw ModelError.Server(resp.code, resp.body?.string()?.take(200))
+                    if (!resp.isSuccessful) throw ModelError.Server(resp.code, resp.body?.string()?.takeWhole(200))
                     val body = resp.body ?: throw VideoModelError.BadResponse("empty video content")
                     val out = ByteArrayOutputStream()
                     body.byteStream().use { input ->

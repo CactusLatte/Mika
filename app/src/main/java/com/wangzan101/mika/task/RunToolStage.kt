@@ -135,9 +135,9 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
                 appPacing = { pace.appPacing() }, appTempo = { pace.of(it).tempo }, appCapped = { pace.capped(it) }, appIdleScroll = { IdleScroll(Random.Default) },
                 vision = visionService, imageOps = BitmapImageOps,
                 sandbox = sandbox, workspace = { workspaceKey.wire }, runSpec = childSpec,
-                conversationId = conversationId, inlineScreen = speed.inlineScreen,
-                stableRefs = speed.inlineScreen, deepLinks = speed.deepLinks,
-                adaptiveVision = speed.adaptiveVision,
+                conversationId = conversationId, inlineScreen = true,
+                stableRefs = true, deepLinks = speed.deepLinks,
+                adaptiveVision = true,
                 // 子代理也能搜、能不开浏览器读网页:并行查资料时不必都退回浏览器
                 webSearch = searchSettings.service(), webFetch = searchSettings.fetch(),
                 miniapps = miniApps)
@@ -148,7 +148,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
                 promptTransform = { promptHook.transform(it) },
                 // 子任务也操作手机(一次只派一个时,见 SpawnAgent):和主任务同一道每步关卡,也不碰 Mika 自己的界面
                 gate = gate?.let { g -> stepGate(ph, g) { childTools.surface } } ?: {}, selfPackage = service.packageName,
-                reviewFinalAnswer = false, flags = speed, outwardPacing = pace.outwardPacing(), personaLabel = personaLabel)
+                flags = speed, outwardPacing = pace.outwardPacing(), personaLabel = personaLabel)
         },
         store = (service.application as MikaApp).childRuns,
         ownerAlive = { job?.isActive == true },
@@ -187,8 +187,8 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         },
         // settings_list、settings_set 一直给;能改的只有 SelfConfigImpl 列出的几项可逆偏好
         selfConfig = com.wangzan101.mika.settings.SelfConfigImpl(FeatureFlags.get(service)),
-        stableRefs = speed.inlineScreen, inlineScreen = speed.inlineScreen,
-        adaptiveVision = speed.adaptiveVision,
+        stableRefs = true, inlineScreen = true,
+        adaptiveVision = true,
         deepLinks = speed.deepLinks, memory = memory, profile = if (memory != null) memoryRuntime.profile() else null,
         taskMemory = taskMemory,
         utterances = utterances, conversationId = conversationId,

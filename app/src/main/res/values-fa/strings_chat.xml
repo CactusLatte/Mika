@@ -56,6 +56,7 @@
     <string name="drawer_recent">اخیر</string>
     <string name="drawer_delete_title">این گفتگو حذف شود؟</string>
     <string name="drawer_delete_body">«%1$s» و فایل‌های داخل آن حذف می‌شوند.</string>
+    <string name="drawer_delete_body_project">«%1$s» حذف می‌شود. فایل‌های پروژه باقی می‌مانند.</string>
     <string name="drawer_delete_running">کار در حال اجرای آن متوقف می‌شود.</string>
     <plurals name="drawer_delete_schedules">
         <item quantity="one">%1$d کار زمان‌بندی‌شده در این گفتگو حفظ می‌شود.</item>
@@ -74,6 +75,7 @@
         <item quantity="one">%1$d گفتگوی انتخاب‌شده و فایل‌های داخل آن حذف می‌شود.</item>
         <item quantity="other">%1$d گفتگوی انتخاب‌شده و فایل‌های داخلشان حذف می‌شوند.</item>
     </plurals>
+    <string name="drawer_delete_many_project_files_kept">در گفتگوهای داخل پروژه فقط گفتگو حذف می‌شود؛ فایل‌های پروژه باقی می‌مانند.</string>
     <plurals name="drawer_delete_many_running">
         <item quantity="one">%1$d کار در حال اجرا متوقف می‌شود.</item>
         <item quantity="other">%1$d کار در حال اجرا متوقف می‌شوند.</item>

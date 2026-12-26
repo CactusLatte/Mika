@@ -3,26 +3,26 @@ package com.wangzan101.mika.voice.vendors
 import com.wangzan101.mika.calls.CallRealtimeProvider
 import com.wangzan101.mika.calls.CallRealtimeSession
 import com.wangzan101.mika.calls.CallVoiceProfile
-import com.wangzan101.mika.calls.VolcRealtimeCredentials
-import com.wangzan101.mika.calls.VolcRealtimeEvent
-import com.wangzan101.mika.calls.VolcRealtimeException
+import com.wangzan101.mika.calls.RealtimeCapabilities
+import com.wangzan101.mika.calls.RealtimeCredentials
+import com.wangzan101.mika.calls.RealtimeEvent
+import com.wangzan101.mika.calls.RealtimeException
+import com.wangzan101.mika.calls.RealtimeSocketRules
+import com.wangzan101.mika.calls.RealtimeSocketSession
 import com.wangzan101.mika.calls.VolcRealtimeProtocol
 import com.wangzan101.mika.calls.VolcRealtimeProtocol.string
+import com.wangzan101.mika.core.assembly.DeskToolIndex
+import com.wangzan101.mika.core.frontdesk.DeskPersona
+import com.wangzan101.mika.core.frontdesk.DeskPrompt
 import com.wangzan101.mika.core.frontdesk.DeskToolSet
 import com.wangzan101.mika.core.frontdesk.DeskTools
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.voice.model.RealtimeProtocol
 import com.wangzan101.mika.voice.model.ResolvedVoiceModel
 import com.wangzan101.mika.voice.model.adapters.ConfiguredRealtimeProvider
 import com.wangzan101.mika.voice.model.adapters.RealtimeAdapter
 import com.wangzan101.mika.voice.model.adapters.realtimeBinding
 import java.util.Base64
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -35,9 +35,6 @@ import kotlinx.serialization.json.putJsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.Response
-import okhttp3.WebSocket
-import okhttp3.WebSocketListener
 import okio.ByteString
 
 /**
@@ -46,7 +43,7 @@ import okio.ByteString
  * so the receiver decodes both. The mic goes up as base64 s16le mono 16 kHz chunks inside
  * `realtimeInput.audio` (the API rejects raw binary client frames); the reply comes back as base64
  * 24 kHz PCM inside `serverContent.modelTurn`. The API key rides in the `key` query parameter, so
- * a blank key fails with [VolcRealtimeException.Kind.AUTH] before the socket opens.
+ * a blank key fails with [RealtimeException.Kind.AUTH] before the socket opens.
  */
 internal object GeminiLiveProtocol {
     const val ENDPOINT = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
@@ -147,6 +144,13 @@ internal object GeminiLiveProtocol {
     fun functionCall(part: JsonObject?): JsonObject? =
         (part?.get("functionCall") as? JsonObject)?.takeIf { it.string("name") != null }
 
+    /** Reads the ids from a server `toolCallCancellation` frame. */
+    fun toolCallCancellation(frame: JsonObject): List<String>? {
+        val cancellation = frame["toolCallCancellation"] as? JsonObject ?: return null
+        val ids = cancellation["ids"] as? JsonArray ?: return emptyList()
+        return ids.mapNotNull { (it as? JsonPrimitive)?.takeIf { value -> value.isString }?.content }
+    }
+
     /** The client's half of a tool call: {toolResponse:{functionResponses:[{id?,name,response}]}}. */
     fun toolResponse(callId: String, name: String, result: JsonObject): String = buildJsonObject {
         putJsonObject("toolResponse") {
@@ -178,22 +182,24 @@ class GeminiLiveRealtimeClient internal constructor(
     http: OkHttpClient,
     private val connectTimeoutMs: Long = 10_000,
 ) : CallRealtimeProvider {
-    constructor() : this(defaultHttp)
+    constructor() : this(RealtimeSocketSession.defaultHttp)
 
-    private val client = http.newBuilder().followRedirects(false).followSslRedirects(false)
-        .retryOnConnectionFailure(false).build()
+    private val client = RealtimeSocketSession.client(http)
+
+    override fun capabilities(profile: CallVoiceProfile): RealtimeCapabilities = GeminiLiveSession.CAPABILITIES
 
     // The tools ride the setup frame as function declarations: a carrier phone call gets the keypad and
-    // phone desk tools, an in-app call the user's desk tools, the same split as the Volc/OpenAI paths.
+    // phone desk tools, an in-app call the user's desk tools, the same split as the other realtime paths.
     override suspend fun connect(
         profile: CallVoiceProfile,
-        credentials: VolcRealtimeCredentials,
+        credentials: RealtimeCredentials,
         systemPrompt: String,
         enablePhoneDtmf: Boolean,
         languageTag: String?,
+        desk: DeskPersona?,
     ): CallRealtimeSession {
         val apiKey = credentials.apiKey
-        if (apiKey.isBlank()) throw VolcRealtimeException(VolcRealtimeException.Kind.AUTH)
+        if (apiKey.isBlank()) throw RealtimeException(RealtimeException.Kind.AUTH)
         val rawEndpoint = profile.endpoint.trim().ifBlank { GeminiLiveProtocol.ENDPOINT }
         // OkHttp's HttpUrl parses http/https only; its WebSocket client upgrades an https URL to
         // wss internally (verified: HttpUrl.parse("wss://…") is null, https gives a 101 switch).
@@ -202,32 +208,16 @@ class GeminiLiveRealtimeClient internal constructor(
             rawEndpoint.startsWith("ws://") -> "http://" + rawEndpoint.removePrefix("ws://")
             else -> rawEndpoint
         }
-        val url = (endpoint.toHttpUrlOrNull() ?: throw VolcRealtimeException(VolcRealtimeException.Kind.PROVIDER))
+        val url = (endpoint.toHttpUrlOrNull() ?: throw RealtimeException(RealtimeException.Kind.PROVIDER))
             .newBuilder().addQueryParameter("key", apiKey).build()
-        val session = GeminiLiveSession(profile.model, profile.speaker, systemPrompt,
+        // 应用内通话:模型当前台,前台说明在前,开场时的任务板(若有)接在后面。
+        val prompt = if (desk == null) systemPrompt else listOf(
+            DeskPrompt.user(spoken = true, persona = desk, toolIndex = DeskToolIndex.text),
+            systemPrompt,
+        ).filter { it.isNotBlank() }.joinToString("\n\n")
+        val session = GeminiLiveSession(profile.model, profile.speaker, prompt,
             GeminiLiveProtocol.tools(enablePhoneDtmf, languageTag))
-        try {
-            session.attach(client.newWebSocket(Request.Builder().url(url).build(), session.listener))
-            if (withTimeoutOrNull(connectTimeoutMs) { session.awaitReady() } == null) {
-                session.abort(VolcRealtimeException(VolcRealtimeException.Kind.TIMEOUT))
-                throw VolcRealtimeException(VolcRealtimeException.Kind.TIMEOUT)
-            }
-            return session
-        } catch (error: CancellationException) {
-            session.abort(VolcRealtimeException(VolcRealtimeException.Kind.NETWORK))
-            throw error
-        } catch (error: Exception) {
-            val safe = error as? VolcRealtimeException ?: VolcRealtimeException(VolcRealtimeException.Kind.NETWORK)
-            session.abort(safe)
-            throw safe
-        }
-    }
-
-    companion object {
-        private val defaultHttp = OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .pingInterval(15, TimeUnit.SECONDS)
-            .build()
+        return RealtimeSocketSession.open(client, Request.Builder().url(url).build(), session, connectTimeoutMs)
     }
 }
 
@@ -242,57 +232,32 @@ internal class GeminiLiveSession(
     private val speaker: String,
     private val systemPrompt: String,
     private val tools: List<JsonObject>,
-) : CallRealtimeSession {
-    private enum class Phase { CONNECTING, ACTIVE, ENDED }
-    private var phase = Phase.CONNECTING
-    private var socket: WebSocket? = null
+) : RealtimeSocketSession(RULES) {
+    override val capabilities get() = CAPABILITIES
     @Volatile private var muted = false
-    private val ready = CompletableDeferred<Unit>()
-    private val output = Channel<VolcRealtimeEvent>(32)
-    private var terminal: VolcRealtimeEvent = VolcRealtimeEvent.Closed
     private val userTurn = GeminiLiveUserTurn(::publish)
     private var audioActive = false
     /** Outstanding tool calls: call id to tool name, so [sendToolResult] can name the response. */
     private val pendingToolCalls = mutableMapOf<String, String>()
+    private val cancelledToolCalls = mutableSetOf<String>()
     private var toolCallCounter = 0
-
-    /** Single consumer; the terminal event arrives after the channel closes. */
-    override val events: Flow<VolcRealtimeEvent> = flow {
-        for (event in output) emit(event)
-        emit(terminal)
+    /** 合成的 callId 的前缀,每次连接一个新值:通话重试会新建会话,而安全闸按 callId 认重放、跨重试不重置(同 CascadeVoiceSession 的 sessionTag)。 */
+    private val callIdTag = java.util.UUID.randomUUID().toString().takeWhole(8)
+    /** 发出去、还没等到回话的提示,按先后排:协议不给文字输入编号,只能按顺序认哪一轮是它的回话。 */
+    private class PendingCue(val ended: (spoken: Boolean) -> Unit, tail: Boolean) {
+        /** 发出去时模型正在出声:文字输入不打断它,先等这一轮收尾,之后开口的才是对提示的回话。 */
+        var tail = tail
+        /** 对它的回话已经开口。 */
+        var answering = false
     }
+    private val cues = ArrayDeque<PendingCue>()
 
-    internal val listener = object : WebSocketListener() {
-        override fun onOpen(webSocket: WebSocket, response: Response) = opened(webSocket)
-        override fun onMessage(webSocket: WebSocket, text: String) = received(text)
-        // Verified against the live API: the server frames every JSON message as a BINARY frame.
-        override fun onMessage(webSocket: WebSocket, bytes: ByteString) = received(bytes.utf8())
-        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) = closing(webSocket, code)
-        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = socketClosed(code)
-        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-            val code = response?.code
-            response?.close()
-            val kind = when (code) {
-                401, 403 -> VolcRealtimeException.Kind.AUTH
-                429 -> VolcRealtimeException.Kind.RATE_LIMITED
-                null -> VolcRealtimeException.Kind.NETWORK
-                else -> VolcRealtimeException.Kind.PROVIDER
-            }
-            abort(VolcRealtimeException(kind, code?.toLong()))
-        }
-    }
-
-    internal suspend fun awaitReady() = ready.await()
-
-    @Synchronized internal fun attach(webSocket: WebSocket) {
-        if (phase == Phase.ENDED) webSocket.cancel() else socket = webSocket
-    }
-
-    @Synchronized private fun opened(webSocket: WebSocket) {
-        if (phase != Phase.CONNECTING) { webSocket.cancel(); return }
-        socket = webSocket
+    override fun onOpened() {
         send(GeminiLiveProtocol.setup(model, systemPrompt, speaker, tools))
     }
+
+    // Verified against the live API: the server frames every JSON message as a BINARY frame.
+    override fun onBinary(bytes: ByteString) = onText(bytes.utf8())
 
     /**
      * Accepts raw 16 kHz mono PCM16 LE. Verified against the live API: raw binary WS frames are
@@ -314,6 +279,17 @@ internal class GeminiLiveSession(
 
     @Synchronized override fun sendUserText(text: String): Boolean = sendText(text)
 
+    /**
+     * 交给模型的提示走和打字同一条路:文字输入不打断模型正在说的话,模型读了用自己的话接着说。没有照念的通道,
+     * 所以 [sendNotice] 仍返回 false。协议不给文字输入编号,回话按先后认:发出去之后(模型手上这句收尾之后)先开口、
+     * 再说完的那一轮算说完。
+     */
+    @Synchronized override fun sendCue(text: String, ended: (spoken: Boolean) -> Unit): Boolean {
+        if (!sendText(text)) return false
+        cues.addLast(PendingCue(ended, tail = audioActive))
+        return true
+    }
+
     private fun sendText(text: String): Boolean {
         if (phase != Phase.ACTIVE || text.isBlank() || text.length > MAX_TEXT_CHARS) return false
         userTurn.onTyped()
@@ -327,23 +303,13 @@ internal class GeminiLiveSession(
     }
 
     /** The protocol has no goodbye frame: cancel the socket and settle the session. */
-    @Synchronized override fun close() {
-        end(null, cancelSocket = true)
-    }
+    @Synchronized override fun close() = hangUp()
 
-    @Synchronized internal fun abort(error: VolcRealtimeException) {
-        end(error, cancelSocket = true)
-    }
-
-    @Synchronized private fun received(text: String) {
-        if (phase == Phase.ENDED) return
+    override fun onText(text: String) {
         val frame = GeminiLiveProtocol.parse(text) ?: return // Unparsable text is ignored, not fatal.
-        if (phase == Phase.CONNECTING) {
+        if (phase != Phase.ACTIVE) {
             when {
-                frame.containsKey("setupComplete") -> {
-                    phase = Phase.ACTIVE
-                    ready.complete(Unit)
-                }
+                frame.containsKey("setupComplete") -> activate()
                 frame["error"] != null -> abort(errorOf(frame))
             }
             return
@@ -353,6 +319,7 @@ internal class GeminiLiveSession(
             abort(errorOf(frame))
             return
         }
+        GeminiLiveProtocol.toolCallCancellation(frame)?.let { handleToolCallCancellation(it); return }
         // Function calls can arrive as their own top-level frame too, not only inside modelTurn.
         (frame["toolCall"] as? JsonObject)?.let { handleToolCallFrame(it); return }
         val content = frame["serverContent"] as? JsonObject ?: return
@@ -366,22 +333,33 @@ internal class GeminiLiveSession(
         }
     }
 
+    /** Drops cancelled calls before their execution side can send a stale response. */
+    private fun handleToolCallCancellation(callIds: List<String>) {
+        val cancelled = callIds.toCollection(LinkedHashSet())
+        cancelledToolCalls += cancelled
+        cancelled.forEach { pendingToolCalls.remove(it) }
+        if (cancelled.isNotEmpty()) publish(RealtimeEvent.ToolCallCancellation(cancelled))
+    }
+
     /** Registers one model tool call and publishes it; the id rides back with the response. */
     private fun emitFunctionCall(call: JsonObject?) {
         val name = call?.string("name") ?: return
         userTurn.onToolCall()
-        val id = call.string("id") ?: "gemini-tool-%d".format(++toolCallCounter)
+        val id = call.string("id") ?: "gemini-$callIdTag-%d".format(++toolCallCounter)
         pendingToolCalls[id] = name
-        publish(VolcRealtimeEvent.FunctionCall(id, name, (call["args"] as? JsonObject) ?: JsonObject(emptyMap())))
+        publish(RealtimeEvent.FunctionCall(id, name, (call["args"] as? JsonObject) ?: JsonObject(emptyMap())))
     }
 
     /** One tool result per call id, in the Live API's toolResponse shape. */
     @Synchronized override fun sendToolResult(callId: String, result: JsonObject): Boolean {
+        if (callId in cancelledToolCalls) return false
         val name = pendingToolCalls[callId] ?: return false
         if (result.toString().length > VolcRealtimeProtocol.MAX_TOOL_RESULT_CHARS) return false
         pendingToolCalls.remove(callId)
         return send(GeminiLiveProtocol.toolResponse(callId, name, result))
     }
+
+    @Synchronized override fun isToolCallCancelled(callId: String): Boolean = callId in cancelledToolCalls
 
     private fun handleServerContent(content: JsonObject) {
         // Transcripts ride inside objects: interimInputTranscription updates while the user talks,
@@ -396,97 +374,94 @@ internal class GeminiLiveSession(
             (part["inlineData"] as? JsonObject)?.let { inline ->
                 val pcm = GeminiLiveProtocol.audio(inline) ?: return@let
                 userTurn.onModelOutput()
+                onModelSpeech()
                 if (!audioActive) {
                     audioActive = true
-                    publish(VolcRealtimeEvent.AssistantAudioStarted)
+                    publish(RealtimeEvent.AssistantAudioStarted)
                 }
-                publish(VolcRealtimeEvent.Audio(pcm))
+                publish(RealtimeEvent.Audio(pcm))
             }
             GeminiLiveProtocol.functionCall(part)?.let { emitFunctionCall(it) }
         }
         transcriptOf(content, "outputTranscription")?.takeIf { it.isNotEmpty() }?.let {
             userTurn.onModelOutput()
-            publish(VolcRealtimeEvent.AssistantTranscript(it))
+            onModelSpeech()
+            publish(RealtimeEvent.AssistantTranscript(it))
         }
         if ((content["interrupted"] as? JsonPrimitive)?.booleanOrNull == true) {
             audioActive = false
-            publish(VolcRealtimeEvent.AssistantInterrupted)
+            publish(RealtimeEvent.AssistantInterrupted)
             userTurn.onInterrupted()
+            onReplyCut()
         }
         if ((content["turnComplete"] as? JsonPrimitive)?.booleanOrNull == true) {
             userTurn.onTurnComplete()
-            publish(VolcRealtimeEvent.AssistantTextEnded)
+            publish(RealtimeEvent.AssistantTextEnded)
             if (audioActive) {
                 audioActive = false
-                publish(VolcRealtimeEvent.AssistantAudioEnded)
+                publish(RealtimeEvent.AssistantAudioEnded)
             }
+            onTurnEnded()
         }
+    }
+
+    /** 模型出声了:已经在等回话的提示,这一轮就是它的回话。 */
+    private fun onModelSpeech() {
+        cues.forEach { if (!it.tail) it.answering = true }
+    }
+
+    /** 这一轮收尾了:在回话中的提示算说完;只是等着模型手上那句收尾的,现在等到了。 */
+    private fun onTurnEnded() {
+        cues.toList().forEach { if (it.answering) finishCue(it, true) else it.tail = false }
+    }
+
+    /** 用户插话:正在回的提示算没说完;等着上一轮收尾的现在等到了(随后那次 turnComplete 不再结算它)。 */
+    private fun onReplyCut() {
+        cues.toList().forEach { if (it.answering) finishCue(it, false) else it.tail = false }
+    }
+
+    /** 会话结束:还没等到回话的提示都算没说出去。 */
+    override fun onEnded() {
+        while (cues.isNotEmpty()) finishCue(cues.first(), false)
+    }
+
+    private fun finishCue(cue: PendingCue, spoken: Boolean) {
+        if (!cues.remove(cue)) return
+        cue.ended(spoken)
     }
 
     /** Reads `{text: ...}` off a nested transcription object; null when absent or not text. */
     private fun transcriptOf(content: JsonObject, key: String): String? =
         (content[key] as? JsonObject)?.string("text")
 
-    private fun errorOf(frame: JsonObject): VolcRealtimeException {
+    private fun errorOf(frame: JsonObject): RealtimeException {
         val code = VolcRealtimeProtocol.errorCode(frame)
         val kind = when (code) {
-            401L, 403L -> VolcRealtimeException.Kind.AUTH
-            429L -> VolcRealtimeException.Kind.RATE_LIMITED
-            else -> VolcRealtimeException.Kind.PROVIDER
+            401L, 403L -> RealtimeException.Kind.AUTH
+            429L -> RealtimeException.Kind.RATE_LIMITED
+            else -> RealtimeException.Kind.PROVIDER
         }
-        return VolcRealtimeException(kind, code)
+        return RealtimeException(kind, code)
     }
 
-    @Synchronized private fun closing(webSocket: WebSocket, code: Int) {
-        if (phase == Phase.ENDED) return
-        if (code != 1000) {
-            abort(VolcRealtimeException(VolcRealtimeException.Kind.NETWORK, code.toLong()))
-            return
-        }
-        webSocket.close(1000, null)
-    }
+    internal companion object {
+        /** 能交给模型的文字只有一种:当成用户说的话,模型听了用自己的话回,提示([sendCue])走的就是它;没有照念、没有背景输入。 */
+        val CAPABILITIES = RealtimeCapabilities(cue = true)
 
-    @Synchronized private fun socketClosed(code: Int) {
-        end(if (code == 1000) null else VolcRealtimeException(VolcRealtimeException.Kind.NETWORK, code.toLong()))
-    }
+        /**
+         * 这条协议在连接骨架上的做法(抽骨架前就是这样,原样保留):没有告别过程,close() 直接断线,看门狗用不上;
+         * 握手时对端按 1000 关闭当正常结束;对端先关时只回关闭帧、照常收发到 socket 真关上;
+         * 上层收得慢时缓冲里的事件照常交完;不限制收集者个数。
+         */
+        val RULES = RealtimeSocketRules(
+            closeTimeoutMs = 3_000,
+            closeDuringHandshakeFails = false,
+            peerCloseStartsEnding = false,
+            dropBufferedOnBackpressure = false,
+            singleCollector = false,
+        )
 
-    private fun publish(event: VolcRealtimeEvent) {
-        if (phase == Phase.ACTIVE && output.trySend(event).isFailure) {
-            end(VolcRealtimeException(VolcRealtimeException.Kind.BACKPRESSURE), cancelSocket = true)
-        }
-    }
-
-    private fun send(frame: String): Boolean {
-        val connection = socket
-        if (connection != null && connection.queueSize() + frame.length <= MAX_SEND_QUEUE_BYTES &&
-            connection.send(frame)) return true
-        return sendFailed(connection, frame.length)
-    }
-
-    private fun sendFailed(connection: WebSocket?, size: Int): Boolean {
-        val kind = if (connection != null && connection.queueSize() + size > MAX_SEND_QUEUE_BYTES) {
-            VolcRealtimeException.Kind.BACKPRESSURE
-        } else {
-            VolcRealtimeException.Kind.NETWORK
-        }
-        abort(VolcRealtimeException(kind))
-        return false
-    }
-
-    @Synchronized private fun end(error: VolcRealtimeException?, cancelSocket: Boolean = false) {
-        if (phase == Phase.ENDED) return
-        phase = Phase.ENDED
-        val connection = socket
-        socket = null
-        if (cancelSocket) connection?.cancel()
-        terminal = error?.let(VolcRealtimeEvent::Failed) ?: VolcRealtimeEvent.Closed
-        output.close()
-        ready.completeExceptionally(error ?: VolcRealtimeException(VolcRealtimeException.Kind.NETWORK))
-    }
-
-    private companion object {
-        const val MAX_SEND_QUEUE_BYTES = 32 * 1024 // Well below OkHttp's 16 MiB default WebSocket queue.
-        const val MAX_TEXT_CHARS = 1024
+        private const val MAX_TEXT_CHARS = 1024
     }
 }
 
@@ -496,7 +471,7 @@ internal class GeminiLiveSession(
  * opens the turn, and the first model output or tool call closes it with everything heard so far, because a tool
  * call is only allowed against the current turn's final transcript.
  */
-internal class GeminiLiveUserTurn(private val publish: (VolcRealtimeEvent) -> Unit) {
+internal class GeminiLiveUserTurn(private val publish: (RealtimeEvent) -> Unit) {
     private val heard = StringBuilder()
     private var open = false
     private var closed = false
@@ -514,17 +489,17 @@ internal class GeminiLiveUserTurn(private val publish: (VolcRealtimeEvent) -> Un
     fun onInterim(text: String) {
         if (text.isBlank() || closed) return
         begin()
-        publish(VolcRealtimeEvent.UserTranscript((heard.toString() + text).take(MAX_CHARS), isFinal = false))
+        publish(RealtimeEvent.UserTranscript((heard.toString() + text).takeWhole(MAX_CHARS), isFinal = false))
     }
 
     /** One recognized piece of the sentence; the pieces add up to the whole. */
     fun onChunk(text: String) {
         if (text.isEmpty()) return
-        heard.append(text.take(MAX_CHARS - heard.length))
+        heard.append(text.takeWhole(MAX_CHARS - heard.length))
         if (closed || heard.isBlank()) return
         begin()
         if (awaitingWords) close()
-        else publish(VolcRealtimeEvent.UserTranscript(heard.toString(), isFinal = false))
+        else publish(RealtimeEvent.UserTranscript(heard.toString(), isFinal = false))
     }
 
     fun onModelOutput() {
@@ -560,14 +535,14 @@ internal class GeminiLiveUserTurn(private val publish: (VolcRealtimeEvent) -> Un
         // This ends the reply that was cut off; the user's new turn is still running.
         if (interrupted) { interrupted = false; return }
         // Late or unanswered words are history: the turn they belong to is over.
-        if (heard.isNotBlank()) publish(VolcRealtimeEvent.UserTranscript(heard.toString(), isFinal = true, isCurrentTurn = false))
+        if (heard.isNotBlank()) publish(RealtimeEvent.UserTranscript(heard.toString(), isFinal = true, isCurrentTurn = false))
         reset()
     }
 
     private fun begin() {
         if (open) return
         open = true
-        publish(VolcRealtimeEvent.UserSpeaking)
+        publish(RealtimeEvent.UserSpeaking)
     }
 
     private fun close() {
@@ -576,8 +551,8 @@ internal class GeminiLiveUserTurn(private val publish: (VolcRealtimeEvent) -> Un
         awaitingWords = false
         val text = heard.toString()
         heard.setLength(0)
-        publish(VolcRealtimeEvent.UserSpeechEnded)
-        publish(VolcRealtimeEvent.UserTranscript(text, isFinal = true))
+        publish(RealtimeEvent.UserSpeechEnded)
+        publish(RealtimeEvent.UserTranscript(text, isFinal = true))
     }
 
     private fun reset() {
@@ -600,6 +575,7 @@ class GeminiLiveRealtimeAdapter(
     private val delegate: CallRealtimeProvider = GeminiLiveRealtimeClient(),
 ) : RealtimeAdapter {
     override val protocol = RealtimeProtocol.GeminiLive
+    override val provider get() = delegate
     override fun create(model: ResolvedVoiceModel): CallRealtimeProvider =
         ConfiguredRealtimeProvider(model, model.realtimeBinding(protocol), delegate)
 }

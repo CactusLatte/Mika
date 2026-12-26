@@ -9,8 +9,6 @@
     <string name="model_context_range">Rentang yang diizinkan (token) · %1$d–%2$d</string>
     <string name="model_context_effective">Anggaran efektif (token) · Jendela %1$d · Pemicu %2$d</string>
     <string name="model_context_save_failed">Gagal menyimpan pengaturan ini. Buka lagi modelnya dan coba lagi.</string>
-    <string name="models_lead">Pilih model untuk setiap tugas di bawah “Peran”; model berasal dari penyedia yang terhubung di bawah.</string>
-    <string name="models_roles">Peran</string>
     <string name="models_providers">Penyedia</string>
     <plurals name="models_providers_count">
         <item quantity="other">%1$d penyedia</item>
@@ -38,7 +36,6 @@
     <string name="models_list_failed">Gagal memuat daftar model</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">Tersimpan</string>
-    <string name="models_change">Ubah</string>
     <string name="models_change_key">Ubah kunci API</string>
     <string name="save">Simpan</string>
     <string name="models_models">Model</string>

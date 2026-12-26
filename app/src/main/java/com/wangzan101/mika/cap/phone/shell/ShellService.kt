@@ -89,9 +89,12 @@ class ShellService(
         Class.forName("android.app.ActivityTaskManager").getMethod("getService").invoke(null)!!
     }
 
-    /** IActivityTaskManager.startActivityAsUser 的 12 参数版本;查一次留着(Binder 类的方法有上百个)。查不到时每次用都抛,调用方退回别的路。 */
+    /**
+     * IActivityTaskManager.startActivityAsUser:安卓 11 起 12 个参数,安卓 10 少一个 callingFeatureId、是 11 个(参数怎么组见 [startAsShell])。
+     * 查一次留着(Binder 类的方法有上百个)。查不到时每次用都抛,调用方退回别的路。
+     */
     internal val startActivityAsUser: Method by lazy {
-        taskManager.javaClass.methods.first { it.name == "startActivityAsUser" && it.parameterTypes.size == 12 }
+        taskManager.javaClass.methods.first { it.name == "startActivityAsUser" && it.parameterTypes.size in 11..12 }
     }
 
     override fun createDisplay(surface: Surface, width: Int, height: Int, dpi: Int): Int = try {

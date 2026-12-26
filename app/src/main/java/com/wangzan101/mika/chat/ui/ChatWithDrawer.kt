@@ -725,6 +725,7 @@ fun ChatWithDrawer(
             runningTasks = impacts.count { it.runningTask },
             schedules = impacts.sumOf { it.schedules },
             keptChildren = impacts.sumOf { it.keptChildren },
+            projectFilesKept = impacts.any { it.sharedWorkspace },
             onConfirm = {
                 confirmingMany = null
                 exitSelection()

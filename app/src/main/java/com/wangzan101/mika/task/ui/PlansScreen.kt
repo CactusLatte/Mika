@@ -205,8 +205,8 @@ fun PlansScreen(
             original = null,
             newThreadId = threadId,
             onDismiss = { creating = null },
-            onSave = { plan ->
-                if (act { TriggerRuntime.schedule(context, plan) }) creating = null
+            onSave = { saved ->
+                if (act { TriggerRuntime.schedule(context, saved.plan) }) creating = null
             },
             deviceAccess = deviceAccess,
         )
@@ -218,8 +218,8 @@ fun PlansScreen(
             original = null,
             newThreadId = plan.threadId,
             onDismiss = { copying = null },
-            onSave = { copy ->
-                if (act { TriggerRuntime.schedule(context, copy) }) copying = null
+            onSave = { saved ->
+                if (act { TriggerRuntime.schedule(context, saved.plan) }) copying = null
             },
             initialDraft = draft,
             deviceAccess = deviceAccess,
@@ -231,8 +231,8 @@ fun PlansScreen(
             original = plan,
             newThreadId = plan.threadId,
             onDismiss = { editing = null },
-            onSave = { updated ->
-                if (act { TriggerRuntime.schedule(context, updated, original = plan) }) editing = null
+            onSave = { saved ->
+                if (act { TriggerRuntime.edit(context, plan.id, saved.edit!!) }) editing = null
             },
             deviceAccess = deviceAccess,
         )

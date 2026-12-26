@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.settings.McpServerConfig
 import com.wangzan101.mika.settings.McpServerStore
 import com.wangzan101.mika.ui.components.ButtonKind
@@ -389,7 +390,7 @@ fun McpCustomServerScreen(
                                 McpFieldBox(
                                     label = stringResource(R.string.mcp_custom_timeout),
                                     value = timeout,
-                                    onValueChange = { timeout = it.filter(Char::isDigit).take(4); feedback = null },
+                                    onValueChange = { timeout = it.filter(Char::isDigit).takeWhole(4); feedback = null },
                                     containerModifier = Modifier.fillMaxWidth(),
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     enabled = !busy,
@@ -397,7 +398,7 @@ fun McpCustomServerScreen(
                                 McpFieldBox(
                                     label = stringResource(R.string.mcp_custom_preview),
                                     value = preview,
-                                    onValueChange = { preview = it.filter(Char::isDigit).take(6); feedback = null },
+                                    onValueChange = { preview = it.filter(Char::isDigit).takeWhole(6); feedback = null },
                                     containerModifier = Modifier.fillMaxWidth(),
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     enabled = !busy,
@@ -405,7 +406,7 @@ fun McpCustomServerScreen(
                                 McpFieldBox(
                                     label = stringResource(R.string.mcp_custom_budget),
                                     value = budget,
-                                    onValueChange = { budget = it.filter(Char::isDigit).take(9); feedback = null },
+                                    onValueChange = { budget = it.filter(Char::isDigit).takeWhole(9); feedback = null },
                                     containerModifier = Modifier.fillMaxWidth(),
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     enabled = !busy,

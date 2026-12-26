@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="language_title">Til</string>
-    <string name="language_prompt_title">Til mayilliqi</string>
-    <string name="language_prompt_hint">Mukaning oylinish, ijra qedemlirini bayan qilish we jawab qayturushta ishlitidighan tilini tallang.</string>
-    <string name="language_search_hint">Til izdesh</string>
-    <string name="language_prompt_confirm">Jezmlesh</string>
-    <string name="language_prompt_dismiss">Hazirche tengshimeslik</string>
     <string name="language_system">Sistëmigha egishish</string>
     <string name="settings_language_appearance">Til we körünüsh</string>
     <string name="settings_model">Modël</string>

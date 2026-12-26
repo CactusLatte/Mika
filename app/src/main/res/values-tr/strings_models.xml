@@ -9,8 +9,6 @@
     <string name="model_context_range">İzin verilen aralık (token) · %1$d–%2$d</string>
     <string name="model_context_effective">Etkin bütçe (token) · Pencere %1$d · Tetikleyici %2$d</string>
     <string name="model_context_save_failed">Bu ayarlar kaydedilemedi. Modeli yeniden açıp tekrar deneyin.</string>
-    <string name="models_lead">Her işi hangi modelin yapacağını \“Roller\” altında seçin; modeller aşağıda bağlanan sağlayıcılardan gelir.</string>
-    <string name="models_roles">Roller</string>
     <string name="models_providers">Sağlayıcılar</string>
     <plurals name="models_providers_count">
         <item quantity="one">%1$d sağlayıcı</item>
@@ -39,7 +37,6 @@
     <string name="models_list_failed">Modeller listelenemedi</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">Kaydedildi</string>
-    <string name="models_change">Değiştir</string>
     <string name="models_change_key">API anahtarını değiştir</string>
     <string name="save">Kaydet</string>
     <string name="models_models">Modeller</string>

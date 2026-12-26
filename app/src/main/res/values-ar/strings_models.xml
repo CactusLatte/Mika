@@ -9,8 +9,6 @@
     <string name="model_context_range">النطاق المسموح (رموز) · %1$d–%2$d</string>
     <string name="model_context_effective">الميزانية الفعلية (رموز) · النافذة %1$d · الحد %2$d</string>
     <string name="model_context_save_failed">تعذّر حفظ هذه الإعدادات. أعد فتح النموذج وحاول مجددًا.</string>
-    <string name="models_lead">اختر النموذج الذي ينفّذ كل مهمة ضمن «الأدوار»؛ تأتي النماذج من المزوّدين المتصلين أدناه.</string>
-    <string name="models_roles">الأدوار</string>
     <string name="models_providers">المزوّدون</string>
     <plurals name="models_providers_count">
         <item quantity="zero">%1$d موفّر</item>
@@ -43,7 +41,6 @@
     <string name="models_list_failed">تعذّر سرد النماذج</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">محفوظ</string>
-    <string name="models_change">تغيير</string>
     <string name="models_change_key">تغيير مفتاح API</string>
     <string name="save">حفظ</string>
     <string name="models_models">النماذج</string>

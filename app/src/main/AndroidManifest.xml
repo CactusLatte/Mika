@@ -243,11 +243,13 @@
         <!-- 小应用:只从 App 内进(侧栏、卡片、桌面快捷方式都经 App 自己的 intent),不导出。每个小应用在最近任务里各占一格:
              intent 按小应用 id 区分(setIdentifier),documentLaunchMode 让同一个小应用回到已有的那一格;转屏、深浅色不重建 -->
         <!-- ChatGPT Skydive 实时操控页那块虚拟屏上的「桌面」:列出 App,点了在那块屏上打开。
-             只由内置助手(shell 身份的 am start)放到那块屏上,所以 exported;不进最近任务 -->
+             只由内置助手(shell 身份的 am start)放到那块屏上,所以 exported;不进最近任务。
+             singleTask 保证虚拟屏上始终只有一个桌面实例,再次唤起(含进搜索)复用它并走 onNewIntent -->
         <activity
             android:name=".skydive.SkydiveHomeActivity"
             android:exported="true"
             android:excludeFromRecents="true"
+            android:launchMode="singleTask"
             android:taskAffinity="${applicationId}.skydive"
             android:resizeableActivity="true"
             android:theme="@style/Theme.Mika" />

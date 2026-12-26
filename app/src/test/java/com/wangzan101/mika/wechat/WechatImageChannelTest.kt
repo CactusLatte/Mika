@@ -29,6 +29,9 @@ import java.util.Base64
 import java.util.concurrent.TimeUnit
 
 class WechatImageChannelTest {
+    @get:org.junit.Rule
+    val texts = com.wangzan101.mika.i18n.ChineseTexts()
+
     @get:Rule val tmp = TemporaryFolder()
     private val png = Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/5ncLrgAAAABJRU5ErkJggg==")
     private val cipher = object : KeyCipher {

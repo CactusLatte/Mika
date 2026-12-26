@@ -9,8 +9,6 @@
     <string name="model_context_range">Intervalo permitido (tokens) · %1$d–%2$d</string>
     <string name="model_context_effective">Orçamento efetivo (tokens) · Janela %1$d · Gatilho %2$d</string>
     <string name="model_context_save_failed">Não foi possível salvar estas configurações. Abra o modelo de novo e tente outra vez.</string>
-    <string name="models_lead">Escolha qual modelo faz cada trabalho em “Funções”; os modelos vêm dos provedores conectados abaixo.</string>
-    <string name="models_roles">Funções</string>
     <string name="models_providers">Provedores</string>
     <plurals name="models_providers_count">
         <item quantity="one">%1$d provedor</item>
@@ -40,7 +38,6 @@
     <string name="models_list_failed">Não foi possível listar os modelos</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">Salva</string>
-    <string name="models_change">Alterar</string>
     <string name="models_change_key">Alterar chave de API</string>
     <string name="save">Salvar</string>
     <string name="models_models">Modelos</string>

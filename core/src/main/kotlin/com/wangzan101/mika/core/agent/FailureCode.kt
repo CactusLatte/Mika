@@ -1,6 +1,7 @@
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.model.ModelError
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.net.ProxyFailure
 import com.wangzan101.mika.core.safety.guard.GuardCode
 
@@ -83,7 +84,7 @@ sealed interface FailureCode {
             is ModelError.SignInExpired -> SignInExpired(e.account)
             is ModelError.AccountPlanNotAllowed -> AccountPlanNotAllowed(e.account, if (e.detail.isEmpty()) "" else quoted(e.detail))
             is ModelError.ChainFailed -> ChainFailed(of(e.primary), e.entries.map { (name, err) ->
-                ChainLink(name, chainErrorTag(err), err.message.orEmpty().lineSequence().firstOrNull().orEmpty().take(80))
+                ChainLink(name, chainErrorTag(err), err.message.orEmpty().lineSequence().firstOrNull().orEmpty().takeWhole(80))
             })
             is ModelError.GroupUnavailable -> GroupUnavailable(e.group, e.detail)
             is ModelError.GroupExhausted -> GroupExhausted(e.group, e.detail)

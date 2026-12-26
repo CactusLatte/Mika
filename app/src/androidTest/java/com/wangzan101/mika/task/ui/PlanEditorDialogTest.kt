@@ -63,7 +63,7 @@ class PlanEditorDialogTest {
     private fun show(original: TriggerDefinition? = null, saved: MutableList<TriggerDefinition>) {
         compose.setContent {
             MikaTheme(dark = false, reduceMotion = true) {
-                PlanEditorDialog(original, "new-thread", onDismiss = {}, onSave = saved::add, use24Hour = use24Hour)
+                PlanEditorDialog(original, "new-thread", onDismiss = {}, onSave = { saved += it.plan }, use24Hour = use24Hour)
             }
         }
     }
@@ -216,7 +216,7 @@ class PlanEditorDialogTest {
         val saved = mutableListOf<TriggerDefinition>()
         compose.setContent {
             MikaTheme(dark = false, reduceMotion = true) {
-                PlanEditorDialog(null, "new-thread", onDismiss = {}, onSave = saved::add, initialDraft = past, use24Hour = true)
+                PlanEditorDialog(null, "new-thread", onDismiss = {}, onSave = { saved += it.plan }, initialDraft = past, use24Hour = true)
             }
         }
         compose.onNodeWithTag("plan-editor-save").performSemanticsAction(SemanticsActions.OnClick)
@@ -382,7 +382,7 @@ class PlanEditorDialogTest {
                 LocalDensity provides Density(density.density, fontScale = 1.5f),
             ) {
                 MikaTheme(dark = true, reduceMotion = true) {
-                    PlanEditorDialog(null, "new-thread", onDismiss = {}, onSave = saved::add, use24Hour = true)
+                    PlanEditorDialog(null, "new-thread", onDismiss = {}, onSave = { saved += it.plan }, use24Hour = true)
                 }
             }
         }

@@ -1,6 +1,8 @@
 package com.wangzan101.mika.core.cap.phone.skydive
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.prompt.Prompts
+import com.wangzan101.mika.core.screen.uistate.action
 import com.wangzan101.mika.core.tool.AgentTool
 import com.wangzan101.mika.core.tool.Args
 import com.wangzan101.mika.core.tool.Risk
@@ -49,13 +51,15 @@ internal object SkydiveOperate : AgentTool {
         val minutes = a.int("max_minutes", 1, MAX_MINUTES) ?: DEFAULT_MINUTES
         val model = if (a.bool("fast", false)) SkydiveProtocol.FAST_MODEL else SkydiveProtocol.DEFAULT_MODEL
         val out = SkydiveSession(cap.port, cap.screen, model).run(goal, minutes * 60_000L)
+        out.screenFailure?.let { return ctx.action(it) }
         val hint = when (out.end) {
             SkydiveEnd.Done -> "Skydive says it finished. Read the phone screen and check the result before telling the user."
             SkydiveEnd.TimedOut -> "Time limit reached before Skydive finished. Read the screen; continue with phone tools or call again with what is left."
             SkydiveEnd.Closed -> "The Skydive session ended early. Read the screen; continue with phone tools."
-            SkydiveEnd.Failed -> "Skydive failed (${out.error}). Continue with phone tools."
-            SkydiveEnd.NotEligible -> "ChatGPT refused Skydive for this account (Skydive is currently only for ChatGPT Pro and Business Premium seats; Plus and Business Standard are refused). Do not call skydive_operate again in this task; use phone tools."
-            SkydiveEnd.SignInNeeded -> "Skydive sign-in expired. Tell the user to sign in again under Settings › Phone operation › ChatGPT Skydive; meanwhile use phone tools."
+            SkydiveEnd.Failed -> "Skydive failed (see error). If it looks temporary (network, http_5xx) you may call it once more; otherwise continue with phone tools."
+            SkydiveEnd.NotEligible -> "ChatGPT refused the Skydive connection (this account may not have Skydive access, or this version of Mika may be too old for it; see error for what ChatGPT said). Calling again now gives the same answer: continue with phone tools."
+            // Skydive 页在聊天页右上角的 ⋯ 菜单里,设置里没有入口
+            SkydiveEnd.SignInNeeded -> "Skydive sign-in expired. Tell the user to sign in again: open Skydive live control from the chat page's ⋯ menu (top right) and tap Sign in with ChatGPT; meanwhile use phone tools."
         }
         val content = okObj {
             put("end", out.end.name.lowercase())
@@ -72,7 +76,7 @@ internal object SkydiveOperate : AgentTool {
     }
 
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? =
-        (o["goal"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.take(80)
+        (o["goal"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeWhole(80)
 
     private const val PHONE_SURFACE = "phone"
     private const val DEFAULT_MINUTES = 5

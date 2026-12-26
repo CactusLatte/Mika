@@ -9,6 +9,7 @@ import com.wangzan101.mika.core.screen.uistate.AppWait
 import com.wangzan101.mika.core.screen.uistate.LaunchChooser
 import com.wangzan101.mika.cap.phone.shell.ShellService
 import com.wangzan101.mika.media.ShareableFile
+import com.wangzan101.mika.shell.shellCall
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -42,7 +43,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
 
     /** 这个包([user] 那份)此刻开在 Mika 的另一块屏上(别的任务手里)。 */
     internal fun onOtherDisplay(packageName: String, user: Int?): Boolean {
-        val other = runCatching { if (user == null) screen.shell.displayOfPackage(packageName) else screen.shell.displayOfPackageInUser(packageName, user) }.getOrDefault(-1)
+        val other = shellCall("displayOfPackage", -1) { if (user == null) screen.shell.displayOfPackage(packageName) else screen.shell.displayOfPackageInUser(packageName, user) }
         return other >= 0 && other != screen.display.current?.displayId
     }
 
@@ -94,7 +95,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
      */
     suspend fun shareText(packageName: String, text: String): ActionResult = withContext(Dispatchers.IO) {
         if (screen.checkOtherTasks) {
-            val other = runCatching { screen.shell.displayOfPackage(packageName) }.getOrDefault(-1)
+            val other = shellCall("displayOfPackage", -1) { screen.shell.displayOfPackage(packageName) }
             if (other >= 0 && other != screen.display.current?.displayId) return@withContext AndroidScreen.IN_USE_BY_OTHER
             if (!screen.reserve(packageName)) return@withContext AndroidScreen.IN_USE_BY_OTHER
         }
@@ -103,7 +104,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
         val startedAt = System.nanoTime()
         screen.beforeOpen(packageName, null)
         screen.markEventClock()
-        val code = runCatching { screen.shell.startShare(id, packageName, text) }.getOrDefault(ShellService.START_ERROR)
+        val code = shellCall("startShare", ShellService.START_ERROR) { screen.shell.startShare(id, packageName, text) }
         if (code != ShellService.START_OK) screen.notOpened(packageName, null)
         when (code) {
             ShellService.START_OK -> Unit
@@ -140,7 +141,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
     ): ActionResult = withContext(Dispatchers.IO) {
         val share = resolve?.invoke(path) ?: return@withContext ActionResult.Failed("unsupported")
         if (screen.checkOtherTasks) {
-            val other = runCatching { screen.shell.displayOfPackage(packageName) }.getOrDefault(-1)
+            val other = shellCall("displayOfPackage", -1) { screen.shell.displayOfPackage(packageName) }
             if (other >= 0 && other != screen.display.current?.displayId) return@withContext AndroidScreen.IN_USE_BY_OTHER
             if (!screen.reserve(packageName)) return@withContext AndroidScreen.IN_USE_BY_OTHER
         }
@@ -149,8 +150,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
         val startedAt = System.nanoTime()
         screen.beforeOpen(packageName, null)
         screen.markEventClock()
-        val code = runCatching { screen.shell.startShareFile(id, packageName, share.uri.toString(), share.mime, text.orEmpty()) }
-            .getOrDefault(ShellService.START_ERROR)
+        val code = shellCall("startShareFile", ShellService.START_ERROR) { screen.shell.startShareFile(id, packageName, share.uri.toString(), share.mime, text.orEmpty()) }
         if (code != ShellService.START_OK) screen.notOpened(packageName, null)
         when (code) {
             ShellService.START_OK -> Unit
@@ -172,7 +172,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
         val id = screen.display.get().displayId
         val startedAt = System.nanoTime()
         screen.markEventClock()
-        when (runCatching { screen.shell.startSystemAction(id, intent, null) }.getOrDefault(ShellService.START_ERROR)) {
+        when (shellCall("startSystemAction", ShellService.START_ERROR) { screen.shell.startSystemAction(id, intent, null) }) {
             ShellService.START_OK -> Unit
             ShellService.START_INVALID_LINK -> return@withContext ActionResult.Failed("own_page_not_allowed")
             else -> return@withContext ActionResult.Failed("launch_failed")
@@ -201,7 +201,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
         }
         // 打开了:Mika 屏上最上面的任务是它(问不到任务时退回看无障碍读到的最上面的窗口);指定了哪一份时还得是那份用户的任务
         fun launched(): Boolean = (screen.foregroundTaskPackage()?.let { it == packageName } ?: (ScreenReader.topPackage(screen.windows()) == packageName)) &&
-            (user == null || screen.userOf(runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)).let { it < 0 || it == user })
+            (user == null || screen.userOf(shellCall("topTaskId", -1) { screen.shell.topTaskId(screen.displayId) }).let { it < 0 || it == user })
         fun picker(): String? = if (sharing) screen.systemPickerOf(packageName, before) else null
         val deadline = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
         // 系统先问打开哪一个时 App 不会自己到前台:看到选择框就不再干等
@@ -215,7 +215,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
             if (chooserTargets(packageName, before) != null) return resolveCopyChooser(packageName, user, before, hint)
                 .also { if (it is ActionResult.Failed) clearGuardIfUnchanged() }
             // 直接开出来的是这个 App 的别的那份:照实失败,不当成要的那份
-            if (screen.foregroundTaskPackage() == packageName) return copyNotOpened(user, screen.userOf(runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)))
+            if (screen.foregroundTaskPackage() == packageName) return copyNotOpened(user, screen.userOf(shellCall("topTaskId", -1) { screen.shell.topTaskId(screen.displayId) }))
                 .also { clearGuardIfUnchanged() }
         }
         // 系统在问打开哪一个(App 装了两份等):算打开了,等模型选;选完 App 到了前台,之后的动作照常认它是目标。
@@ -254,7 +254,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
      * 不结束它),再打开一次、点下一个。都试过还不是,照实失败 copy_not_opened,说开出来的是哪一份;不把错的那份当成功。
      */
     internal suspend fun resolveCopyChooser(packageName: String, user: Int, before: String?, hint: String?): ActionResult {
-        fun topTask() = runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)
+        fun topTask() = shellCall("topTaskId", -1) { screen.shell.topTaskId(screen.displayId) }
         suspend fun opened(): ActionResult? {
             if (screen.foregroundTaskPackage() != packageName) return null
             val task = topTask()
@@ -269,7 +269,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
             if (tried >= targets.size) break
             val (x, y) = targets[tried++]
             screen.markEventClock()
-            if (!runCatching { screen.shell.injectTap(screen.displayId, x, y) }.getOrDefault(false)) break
+            if (!shellCall("injectTap", false) { screen.shell.injectTap(screen.displayId, x, y) }) break
             val deadline = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
             while (screen.foregroundTaskPackage() != packageName && SystemClock.uptimeMillis() < deadline) delay(AndroidScreen.POLL_MS)
             screen.settleOpened()
@@ -280,7 +280,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
             screen.injectKey(KeyEvent.KEYCODE_BACK)
             screen.settleOpened()
             if (tried >= targets.size) break
-            if (runCatching { screen.shell.startAppInUser(screen.displayId, packageName, user, false) }.getOrDefault(ShellService.START_ERROR) != ShellService.START_OK) break
+            if (shellCall("startAppInUser", ShellService.START_ERROR) { screen.shell.startAppInUser(screen.displayId, packageName, user, false) } != ShellService.START_OK) break
             val until = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
             while (chooserTargets(packageName, before) == null && SystemClock.uptimeMillis() < until) {
                 // 这一次直接开出了要的那份

@@ -109,7 +109,7 @@ abstract class AsyncVideoModel(
             bodyError(body)?.let { throw VideoModelError.Failed(it) }
             when (val p = pollOf(body)) {
                 is Poll.Done -> return p.url
-                is Poll.Failed -> throw VideoModelError.Failed(p.reason.take(300).ifBlank { "video task failed" })
+                is Poll.Failed -> throw VideoModelError.Failed(p.reason.takeWhole(300).ifBlank { "video task failed" })
                 is Poll.Waiting -> p.stage?.takeIf { it != last }?.let { last = it; onProgress(it) }
             }
         }

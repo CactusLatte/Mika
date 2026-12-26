@@ -112,7 +112,7 @@ class OpenAiImagesModel(
 
     private suspend fun parse(body: String): ImageResponse {
         val rootJson = try { json.parseToJsonElement(body).jsonObject } catch (e: Exception) {
-            throw ModelError.BadResponse(e.message.orEmpty().take(200), e)
+            throw ModelError.BadResponse(e.message.orEmpty().takeWhole(200), e)
         }
         val data = rootJson["data"]?.jsonArray ?: throw ModelError.BadResponse("missing data")
         val images = data.mapNotNull { el ->

@@ -100,7 +100,7 @@ class GeminiImageModel(
 
     private fun parse(body: String): ImageResponse {
         val root = try { json.parseToJsonElement(body).jsonObject } catch (e: Exception) {
-            throw ModelError.BadResponse(e.message.orEmpty().take(200), e)
+            throw ModelError.BadResponse(e.message.orEmpty().takeWhole(200), e)
         }
         Refusal.check(Refusal.geminiBlocked(root))
         val candidates = root["candidates"] as? JsonArray ?: throw ModelError.BadResponse("missing candidates")

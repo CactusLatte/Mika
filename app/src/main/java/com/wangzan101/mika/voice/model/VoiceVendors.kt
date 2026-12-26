@@ -1,7 +1,6 @@
 package com.wangzan101.mika.voice.model
 
 import com.wangzan101.mika.calls.OpenAiCallProtocol
-import com.wangzan101.mika.calls.VolcRealtimeConfig
 import com.wangzan101.mika.calls.VolcRealtimeProtocol
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderConfig
@@ -160,8 +159,8 @@ object VoiceVendors {
             TtsBinding(TtsProtocol.VolcSpeech, VOLC_TTS_ENDPOINT, region = VOLC_TTS_RESOURCE, voice = "zh_female_vv_uranus_bigtts")),
         tts(service, "seed-tts-1.0", "Doubao TTS 1.0",
             TtsBinding(TtsProtocol.VolcSpeech, VOLC_TTS_ENDPOINT, region = "seed-tts-1.0", voice = "zh_female_cancan_mars_bigtts")),
-        VoiceModel(service, VolcRealtimeConfig.MODEL, "Doubao Realtime",
-            realtime = RealtimeBinding(RealtimeProtocol.VolcDuplex, VolcRealtimeProtocol.ENDPOINT, VolcRealtimeConfig.DEFAULT_SPEAKER)),
+        VoiceModel(service, VolcRealtimeProtocol.MODEL, "Doubao Realtime",
+            realtime = RealtimeBinding(RealtimeProtocol.VolcDuplex, VolcRealtimeProtocol.ENDPOINT, VolcRealtimeProtocol.DEFAULT_SPEAKER)),
     )
 
     private val volc = VoiceVendor(

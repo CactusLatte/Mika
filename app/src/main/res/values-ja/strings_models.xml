@@ -9,8 +9,6 @@
     <string name="model_context_range">指定できる範囲(トークン) · %1$d～%2$d</string>
     <string name="model_context_effective">実際の上限(トークン) · ウィンドウ %1$d · 圧縮開始 %2$d</string>
     <string name="model_context_save_failed">この設定を保存できませんでした。モデルを開き直して、もう一度お試しください。</string>
-    <string name="models_lead">「役割」で、仕事ごとに使うモデルを選びます。モデルは、下で接続したプロバイダーから選べます。</string>
-    <string name="models_roles">役割</string>
     <string name="models_providers">プロバイダー</string>
     <plurals name="models_providers_count">
         <item quantity="other">%1$d 社</item>
@@ -38,7 +36,6 @@
     <string name="models_list_failed">モデルを一覧にできませんでした</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">保存済み</string>
-    <string name="models_change">変更</string>
     <string name="models_change_key">API キーを変更</string>
     <string name="save">保存</string>
     <string name="models_models">モデル</string>

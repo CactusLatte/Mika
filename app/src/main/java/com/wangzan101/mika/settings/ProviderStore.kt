@@ -46,8 +46,7 @@ import okhttp3.OkHttpClient
  * (见 [prune];Key 按服务商存,删配置不动 Key)。选具体模型时把对应的能力标记记为 true(见 [choose])。
  *
  * 旧版本的文件:只有模型配置、Key 按配置 id 存的,读入时按 [ProviderConnection.keyOf] 归成服务商,
- * Key 取那组里任一条的,原来按配置 id 存的 Key 清掉(见 [migrate]);用途只记了显式指定的,
- * 读入时把那时实际生效的分配一次写明(见 [migrateRoles])。已迁移好的不再动,重复执行没有副作用。
+ * Key 取那组里任一条的,原来按配置 id 存的 Key 清掉(见 [migrate])。已迁移好的不再动,重复执行没有副作用。
  *
  * 拿来调用的模型只从 [modelFor] 出去,出去前一律套上计量(见 [metered]),每次调用都记到 [usage]:
  * 谁调用、调用几次都不用各自记账。
@@ -183,10 +182,7 @@ class ProviderStore(
         internal const val HEADER_FILE = "provider-headers.json"
         internal const val CHATGPT_HOST_FILE = "chatgpt-host.json"
 
-        /** 各家预设沿用的旧上下文默认值;预设改了默认后,存着这个值的配置由 [repairStaleContextDefaults] 跟上去。 */
-        internal const val LEGACY_DEFAULT_CONTEXT_TOKENS = 64_000
-
-        /** `uses` 里每个用途的 `use`:具体模型(另记 `config`)、模型组(另记 `group`)、用主模型、不用。旧版本的文件里只有 `roles`。 */
+        /** `uses` 里每个用途的 `use`:具体模型(另记 `config`)、模型组(另记 `group`)、用主模型、不用。 */
         internal const val USE_MODEL = "model"
         internal const val USE_GROUP = "group"
         internal const val USE_MAIN = "main"

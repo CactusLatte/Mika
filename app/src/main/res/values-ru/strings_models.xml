@@ -9,8 +9,6 @@
     <string name="model_context_range">Допустимый диапазон (токены) · %1$d–%2$d</string>
     <string name="model_context_effective">Фактический бюджет (токены) · Окно %1$d · Порог %2$d</string>
     <string name="model_context_save_failed">Не удалось сохранить эти настройки. Откройте модель заново и повторите попытку.</string>
-    <string name="models_lead">В разделе «Роли» выберите, какая модель что делает; модели берутся у подключённых ниже провайдеров.</string>
-    <string name="models_roles">Роли</string>
     <string name="models_providers">Провайдеры</string>
     <plurals name="models_providers_count">
         <item quantity="one">%1$d провайдер</item>
@@ -41,7 +39,6 @@
     <string name="models_list_failed">Не удалось получить список моделей</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">Сохранён</string>
-    <string name="models_change">Изменить</string>
     <string name="models_change_key">Изменить ключ API</string>
     <string name="save">Сохранить</string>
     <string name="models_models">Модели</string>

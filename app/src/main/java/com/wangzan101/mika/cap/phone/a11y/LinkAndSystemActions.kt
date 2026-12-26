@@ -19,6 +19,7 @@ import com.wangzan101.mika.core.device.access.AppAccessState
 import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.core.screen.uistate.SystemAction
 import com.wangzan101.mika.core.screen.uistate.SystemActionResult
+import com.wangzan101.mika.shell.shellCall
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -117,7 +118,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             // 悄悄设好的(闹钟、计时器)不开界面,不去静它:时钟到点要响
             if (!action.silent) beforeOpen(pkg, null)
             markEventClock()
-            val code = runCatching { shell.startSystemAction(id, intent, asMika) }.getOrDefault(ShellService.START_ERROR)
+            val code = shellCall("startSystemAction", ShellService.START_ERROR) { shell.startSystemAction(id, intent, asMika) }
             if (code != ShellService.START_OK && !action.silent) notOpened(pkg, null)
             when (code) {
                 ShellService.START_OK -> Unit
@@ -152,7 +153,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             if (landed && (!action.silent || showing)) {
                 targetPackage = pkg
                 requestedUser = null
-                val task = runCatching { shell.topTaskId(displayId) }.getOrDefault(-1)
+                val task = shellCall("topTaskId", -1) { shell.topTaskId(displayId) }
                 _target.value = TargetApp(pkg, task, userOf(task))
             }
             val hint = if (!action.silent && !landed) hintNotInFront(top(), pkg) else null

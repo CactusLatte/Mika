@@ -3,9 +3,12 @@ package com.wangzan101.mika.slack
 import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.channel.ChannelGroupMentions
 import com.wangzan101.mika.channel.ChannelInbox
+import com.wangzan101.mika.channel.InboundMessage
+import com.wangzan101.mika.channel.InboundPlan
+import com.wangzan101.mika.channel.outboundImageName
+import com.wangzan101.mika.channel.sendDelivery
 import com.wangzan101.mika.channel.ChannelPlaceholders
 import com.wangzan101.mika.channel.PendingChannelMessage
-import com.wangzan101.mika.core.agent.AttachmentLines
 import com.wangzan101.mika.core.cap.slack.SLACK_MENTION
 import com.wangzan101.mika.core.cap.slack.SlackApi
 import com.wangzan101.mika.core.cap.slack.SlackApiException
@@ -19,12 +22,9 @@ import com.wangzan101.mika.core.run.ChannelInputSink
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.Delivery
 import com.wangzan101.mika.core.run.SendOutcome
-import com.wangzan101.mika.core.run.sendOutcomeOf
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
@@ -60,53 +60,45 @@ class SlackChannel(
 
     override fun acknowledge(messageId: String) = store.acknowledge(messageId)
 
-    override suspend fun send(peer: ChannelPeer, delivery: Delivery): SendOutcome {
-        if (!store.accepts(peer)) return SendOutcome.Failed
-        val account = store.current() ?: return SendOutcome.Failed
-
-        return withContext(Dispatchers.IO) {
-            try {
-                val threadTs = peer.replyReference ?: store.lastThread(peer)
-                when (delivery) {
-                    is Delivery.Image -> {
-                        if (!images.verify(peer, delivery)) {
-                            MikaLog.w(TAG, "Skipping unverified outbound Slack image: ${delivery.uri}")
-                            return@withContext SendOutcome.Failed
-                        }
-                        // 本地读图出错:肯定没发出去
-                        val bytes = try { images.read(peer, delivery) } catch (e: CancellationException) { throw e }
-                        catch (e: Exception) {
-                            MikaLog.w(TAG, "Failed to read outbound Slack image", e)
-                            return@withContext SendOutcome.Failed
-                        }
-                        val fileName = delivery.name.ifBlank { delivery.uri.substringAfterLast('/') }.ifBlank { "image.jpg" }
-                        // 和文字落在同一处:频道里那一轮的图片也挂进消息列
-                        api.uploadImage(account.botToken, targetOf(peer), bytes, fileName, threadTs = threadTs)
-                    }
-
-                    is Delivery.Result -> sendText(account, peer, delivery.text, threadTs)
-                    is Delivery.Ask -> {
-                        val sentTs = sendText(account, peer, delivery.text, threadTs)
-                        if (peer.group == null) {
-                            val askThread = threadTs?.takeIf { it.isNotBlank() } ?: sentTs
-                            if (!askThread.isNullOrBlank()) store.recordDmAskThread(delivery.askId, askThread, account)
-                        }
-                    }
-                    is Delivery.Progress -> sendText(account, peer, delivery.text, threadTs)
-                    is Delivery.Notice -> placeholders.sent(delivery, sendText(account, peer, delivery.text, threadTs))
-                }
-                placeholders.retire(delivery) { api.deleteMessage(account.botToken, targetOf(peer), it) }
-                SendOutcome.Delivered
-            } catch (e: Exception) {
-                sendOutcomeOf(e).also { MikaLog.w(TAG, "Slack delivery send $it", e) }
+    override suspend fun send(peer: ChannelPeer, delivery: Delivery): SendOutcome = sendDelivery(
+        delivery,
+        account = { store.current()?.takeIf { store.accepts(peer) } },
+        stillBound = { store.accepts(peer) },
+        log = ::logSend,
+        sendImage = { account, image ->
+            if (!images.verify(peer, image)) {
+                MikaLog.w(TAG, "Skipping unverified outbound Slack image: ${image.uri}")
+                return@sendDelivery SendOutcome.Failed
             }
-        }
-    }
+            // 本地读图出错:肯定没发出去
+            val bytes = try { images.read(peer, image) } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                MikaLog.w(TAG, "Failed to read outbound Slack image", e)
+                return@sendDelivery SendOutcome.Failed
+            }
+            // 和文字落在同一处:频道里那一轮的图片也挂进消息列
+            api.uploadImage(account.botToken, targetOf(peer), bytes, outboundImageName(image), threadTs = threadOf(peer))
+            SendOutcome.Delivered
+        },
+        sendText = { account, text ->
+            api.postMessage(account.botToken, targetOf(peer), text.trim(), threadOf(peer))
+        },
+        afterText = { account, sentTs ->
+            if (delivery is Delivery.Ask && peer.group == null) {
+                val askThread = threadOf(peer)?.takeIf { it.isNotBlank() } ?: sentTs
+                if (!askThread.isNullOrBlank()) store.recordDmAskThread(delivery.askId, askThread, account)
+            }
+            placeholders.sent(delivery, sentTs)
+            placeholders.retire(delivery) { api.deleteMessage(account.botToken, targetOf(peer), it) }
+        },
+    )
 
-    private suspend fun sendText(account: SlackAccount, peer: ChannelPeer, text: String, threadTs: String?): String? {
-        val body = text.trim()
-        if (body.isEmpty()) return null
-        return api.postMessage(account.botToken, targetOf(peer), body, threadTs)
+    /** 回复挂在哪个消息列:群里那一轮是 @Mika 那条的消息列,私信是对方最近一条所在的列。 */
+    private fun threadOf(peer: ChannelPeer): String? = peer.replyReference ?: store.lastThread(peer)
+
+    /** 诊断日志只记没发成的(带异常)。 */
+    private fun logSend(message: String, error: Exception?) {
+        if (error != null) MikaLog.w(TAG, "Slack $message", error)
     }
 
     /** 发到哪个 Slack 会话:群里那一轮回到那个频道(挂在 @Mika 那条消息的消息列里),私聊回到私信。 */
@@ -269,38 +261,26 @@ class SlackChannel(
             store.discard(incoming, account)
             return
         }
-        val askId = incoming.askId
-        val hasImages = message.files.any { it.isImage() }
-        // Slack 的事件不带被引用消息的文件,没有引用里的图可算
-        val (unsupported, alsoNotice) = inbox.verdict(text, ownImages = hasImages, otherAttachments = message.files.any { !it.isImage() })
-        val pending = if (unsupported) {
-            PendingChannelMessage(message.eventId, peer, inbox.unsupportedText(), noticeOnly = true)
-        } else if (!hasImages) {
-            PendingChannelMessage(
-                message.eventId, peer, text,
-                // 在消息列里回复,相当于引用了那一列的消息
-                replyToAskId = inbox.textReplyTo(askId, text, quotesMessage = message.threadTs != null),
-                requireMatchingAsk = false,
-            )
-        } else {
-            try {
+        val inbound = InboundMessage(
+            message.eventId, peer, text,
+            ownImages = message.files.any { it.isImage() },
+            otherAttachments = message.files.any { !it.isImage() },
+            // Slack 的事件不带被引用消息的文件,没有引用里的图可算;在消息列里回复,相当于引用了那一列的消息
+            quotesMessage = message.threadTs != null,
+        )
+        val pending = when (val plan = inbox.plan(inbound, incoming.askId)) {
+            is InboundPlan.Journal -> plan.entry
+            is InboundPlan.Images -> try {
                 val saved = images.saveIncoming(account.botToken, message, peer, imageDownloadLimit())
                 if (saved.isEmpty()) throw IOException("No Slack image could be saved")
-                if (askId != null && inbox.inputAskId(peer.threadId) != askId) {
-                    // 收图期间提问换了:这条不再是那个提问的回答,只确认收下
+                inbox.withImages(inbound, plan, saved.map { it.workspacePath to it.bytes }) ?: run {
                     store.discard(incoming, account)
                     return
                 }
-                PendingChannelMessage(
-                    message.eventId, peer, AttachmentLines.composeBytes(text, saved.map { it.workspacePath to it.bytes }),
-                    replyToAskId = askId,
-                    requireMatchingAsk = askId != null,
-                    alsoNotice = alsoNotice,
-                )
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                PendingChannelMessage(message.eventId, peer, imageFailureText(), noticeOnly = true)
+                inbox.notice(message.eventId, peer, imageFailureText())
             }
         }
         if (current(account, input) && store.prepare(incoming, pending, account)) {

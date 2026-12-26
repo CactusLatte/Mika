@@ -9,7 +9,6 @@ import com.wangzan101.mika.core.model.ModelHttp
 import com.wangzan101.mika.core.model.keyRejectionOf
 import com.wangzan101.mika.core.model.withHeaders
 import com.wangzan101.mika.core.model.withKeyRotation
-import com.wangzan101.mika.core.net.NetProxy
 import com.wangzan101.mika.core.net.awaitBody
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -346,7 +345,7 @@ class GoogleGroundingSearch private constructor(
             baseUrl: String = "https://generativelanguage.googleapis.com",
             apiKey: String,
             model: String,
-            client: OkHttpClient = NetProxy.shared.client(),
+            client: OkHttpClient = SearchHttp.shared,
             headers: Map<String, String> = emptyMap(),
             keySupplier: (() -> String?)? = null,
             keyLedger: KeyLedger? = null,

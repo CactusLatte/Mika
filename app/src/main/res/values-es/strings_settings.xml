@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="language_title">Idioma</string>
-    <string name="language_prompt_title">Idioma</string>
-    <string name="language_prompt_hint">Elige el idioma que Mika utilizará para pensar, narrar pasos y responder.</string>
-    <string name="language_search_hint">Buscar idioma</string>
-    <string name="language_prompt_confirm">Confirmar</string>
-    <string name="language_prompt_dismiss">Ahora no</string>
     <string name="language_system">Seguir el sistema</string>
     <string name="settings_language_appearance">Idioma y apariencia</string>
     <string name="settings_model">Modelo</string>

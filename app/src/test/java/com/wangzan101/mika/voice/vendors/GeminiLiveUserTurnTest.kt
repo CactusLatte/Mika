@@ -1,9 +1,9 @@
 package com.wangzan101.mika.voice.vendors
 
-import com.wangzan101.mika.calls.VolcRealtimeEvent
-import com.wangzan101.mika.calls.VolcRealtimeEvent.UserSpeaking
-import com.wangzan101.mika.calls.VolcRealtimeEvent.UserSpeechEnded
-import com.wangzan101.mika.calls.VolcRealtimeEvent.UserTranscript
+import com.wangzan101.mika.calls.RealtimeEvent
+import com.wangzan101.mika.calls.RealtimeEvent.UserSpeaking
+import com.wangzan101.mika.calls.RealtimeEvent.UserSpeechEnded
+import com.wangzan101.mika.calls.RealtimeEvent.UserTranscript
 import com.wangzan101.mika.calls.VolcRealtimeProtocol
 import com.wangzan101.mika.core.frontdesk.DeskTools
 import kotlinx.serialization.json.jsonPrimitive
@@ -12,10 +12,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GeminiLiveUserTurnTest {
-    private val events = mutableListOf<VolcRealtimeEvent>()
+    private val events = mutableListOf<RealtimeEvent>()
     private val turn = GeminiLiveUserTurn { events += it }
 
-    private fun take(): List<VolcRealtimeEvent> = events.toList().also { events.clear() }
+    private fun take(): List<RealtimeEvent> = events.toList().also { events.clear() }
     private fun final(text: String) = UserTranscript(text, isFinal = true)
     private fun draft(text: String) = UserTranscript(text, isFinal = false)
 

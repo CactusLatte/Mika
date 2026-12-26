@@ -36,7 +36,7 @@ internal fun canReadAloud(settings: VoiceSettingsState, catalog: VoiceCatalogSna
     if (!settings.enabled) return false
     if (!catalog.legacyMigrationComplete) return settings.choice != null
     val ref = catalog.selections.tts ?: return false
-    return ref.capability == VoiceCapability.TTS && catalog.error == null && catalog.services.any { it.id == ref.serviceId } &&
+    return ref.capability == VoiceCapability.TTS && catalog.usable && catalog.services.any { it.id == ref.serviceId } &&
         catalog.models.any { it.serviceId == ref.serviceId && it.id == ref.modelId && it.tts != null }
 }
 

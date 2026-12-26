@@ -396,7 +396,7 @@ class ChatViewModel(
                     }
                 }
                 // 删掉的对话又有人往里存了:重新列出来
-                if (id in _deleted.value && id !in deleting && store.turns(id).isNotEmpty()) _deleted.update { it - id }
+                if (id in _deleted.value && id !in deleting && store.turnCount(id) > 0) _deleted.update { it - id }
             }
         }
         // 并行时只收屏上这个对话的任务的接管进度

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.chat
 
+import com.wangzan101.mika.core.workspace.FileNames
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.FileProvider
@@ -40,7 +41,7 @@ object KeptFiles {
 
     /** 从已过关口核实的 [file](同一个句柄)复制一份进对话;返回的 [SharedFile] 没有 savedAs(没进「下载」)。 */
     suspend fun keep(context: Context, conversationId: String, file: GatedFile, requestedName: String): SharedFile = withContext(Dispatchers.IO) {
-        val name = ShareRules.fitName(requestedName)
+        val name = FileNames.fit(requestedName)
         if (file.size > ShareRules.MAX_BYTES) throw FileTooLarge(file.size)
         val dir = File(dirOf(context, conversationId), UUID.randomUUID().toString()).apply { mkdirs() }
         val target = File(dir, name)

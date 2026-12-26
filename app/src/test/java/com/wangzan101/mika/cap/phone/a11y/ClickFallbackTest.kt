@@ -75,4 +75,12 @@ class ClickFallbackTest {
         assertFalse(ClickFallback.mayBeOutward("刷新", "com.app:id/refresh"))
         assertFalse(ClickFallback.mayBeOutward("Repositories", null))
     }
+
+    /** 文字这一道走词库:别的语言的对外动作、确认、开关按钮同样不补点第二条通道。 */
+    @Test fun outwardLabelsInOtherLanguagesAreNotRetried() {
+        for (label in listOf("送信", "Enviar", "결제하기", "Удалить", "Onayla", "확인", "Permitir", "フォロー中", "좋아요 12", "Me gusta", "關注")) {
+            assertTrue(label, ClickFallback.mayBeOutward(label, null))
+        }
+        for (label in listOf("Ajustes", "設定", "Подробнее", "Ara")) assertFalse(label, ClickFallback.mayBeOutward(label, null))
+    }
 }

@@ -203,6 +203,8 @@ fun toolDispatcher(
     skillFetch: com.wangzan101.mika.core.learn.skills.SkillFetch? = null,
     /** 登录了 ChatGPT Skydive 才给:提供 skydive_operate,把手机屏上的一段操作交给它。 */
     skydive: com.wangzan101.mika.core.cap.phone.skydive.SkydivePort? = null,
+    /** 盯开屏广告计时用的时钟;测试给虚拟时间的。 */
+    splashClock: kotlin.time.TimeSource = kotlin.time.TimeSource.Monotonic,
 ): ToolDispatcher {
     // 设备文件、授权文件夹:机主自己的任务(手机上、私聊渠道、定时)都能用
     val phoneFiles = deviceFiles?.takeIf {
@@ -220,7 +222,7 @@ fun toolDispatcher(
     val providers: List<CapabilityProvider> = listOf(
         object : CapabilityProvider {
             override val id = PHONE
-            override fun open(spec: RunSpec) = PhoneCapability(screen, deepLinks, appPacing(), appTempo, appCapped, appIdleScroll())
+            override fun open(spec: RunSpec) = PhoneCapability(screen, deepLinks, appPacing(), appTempo, appCapped, appIdleScroll(), splashClock)
         },
         object : CapabilityProvider {
             override val id = WEB

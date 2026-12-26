@@ -9,8 +9,6 @@
     <string name="model_context_range">Phạm vi cho phép (token) · %1$d–%2$d</string>
     <string name="model_context_effective">Ngân sách hiệu dụng (token) · Cửa sổ %1$d · Ngưỡng %2$d</string>
     <string name="model_context_save_failed">Không thể lưu các cài đặt này. Hãy mở lại mô hình và thử lại.</string>
-    <string name="models_lead">Chọn mô hình nào làm từng việc trong “Vai trò”; các mô hình đến từ các nhà cung cấp đã kết nối bên dưới.</string>
-    <string name="models_roles">Vai trò</string>
     <string name="models_providers">Nhà cung cấp</string>
     <plurals name="models_providers_count">
         <item quantity="other">%1$d nhà cung cấp</item>
@@ -38,7 +36,6 @@
     <string name="models_list_failed">Không thể liệt kê mô hình</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">Đã lưu</string>
-    <string name="models_change">Thay đổi</string>
     <string name="models_change_key">Thay đổi khóa API</string>
     <string name="save">Lưu</string>
     <string name="models_models">Mô hình</string>

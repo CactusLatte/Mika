@@ -9,8 +9,6 @@
     <string name="model_context_range">허용 범위 (토큰) · %1$d–%2$d</string>
     <string name="model_context_effective">실제 적용 예산 (토큰) · 윈도우 %1$d · 기준 %2$d</string>
     <string name="model_context_save_failed">이 설정을 저장하지 못했어요. 모델을 다시 열고 시도하세요.</string>
-    <string name="models_lead">“역할”에서 각 작업을 맡을 모델을 고르세요. 모델은 아래에 연결한 제공업체에서 가져와요.</string>
-    <string name="models_roles">역할</string>
     <string name="models_providers">제공업체</string>
     <plurals name="models_providers_count">
         <item quantity="other">%1$d개</item>
@@ -38,7 +36,6 @@
     <string name="models_list_failed">모델 목록을 가져오지 못했어요</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">저장됨</string>
-    <string name="models_change">변경</string>
     <string name="models_change_key">API 키 변경</string>
     <string name="save">저장</string>
     <string name="models_models">모델</string>
