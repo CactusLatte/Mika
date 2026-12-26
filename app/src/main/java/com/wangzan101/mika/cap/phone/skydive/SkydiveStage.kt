@@ -301,28 +301,26 @@ internal class SkydiveStage private constructor(
             private set
 
         /** 连内置助手、建屏、放上桌面页;助手没在运行返回 null。 */
-        suspend fun open(context: Context, homeActivity: String): SkydiveStage? = withContext(Dispatchers.IO) {
+        suspend fun open(context: Context, homeActivity: String): SkydiveStage? {
             val app = context.applicationContext
-            val conn = PhoneServices.of(app).sharedShell.acquire()
-            val shell = withTimeoutOrNull(10_000) { conn.shell.filterNotNull().first() }
-            if (shell == null) {
-                PhoneServices.of(app).sharedShell.release()
-                return@withContext null
-            }
-            val dm = app.getSystemService(DisplayManager::class.java)
-            val metrics = DisplayMetrics().also { @Suppress("DEPRECATION") dm.getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(it) }
-            val display = try {
-                AgentDisplay(shell, metrics.widthPixels, metrics.heightPixels, metrics.densityDpi, dm)
-            } catch (e: Exception) {
-                MikaLog.w(TAG, "create display failed", e)
-                PhoneServices.of(app).sharedShell.release()
-                return@withContext null
-            }
-            SkydiveStage(app, shell, display, homeActivity).also {
-                current?.close()
-                current = it
-                it.showHome()
-            }
+            val shared = PhoneServices.of(app).sharedShell
+            val stage = openStageWithShell(shared::acquire, shared::release, SkydiveStage::close) { conn ->
+                val shell = withTimeoutOrNull(10_000) { conn.shell.filterNotNull().first() }
+                    ?: return@openStageWithShell null
+                val dm = app.getSystemService(DisplayManager::class.java)
+                val metrics = DisplayMetrics().also { @Suppress("DEPRECATION") dm.getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(it) }
+                val display = try {
+                    AgentDisplay(shell, metrics.widthPixels, metrics.heightPixels, metrics.densityDpi, dm)
+                } catch (e: Exception) {
+                    MikaLog.w(TAG, "create display failed", e)
+                    return@openStageWithShell null
+                }
+                SkydiveStage(app, shell, display, homeActivity).also { it.showHome() }
+            } ?: return null
+            // 回到调用方再公布新屏,被取消的连接不能替换正在使用的屏。
+            current?.close()
+            current = stage
+            return stage
         }
     }
 }
