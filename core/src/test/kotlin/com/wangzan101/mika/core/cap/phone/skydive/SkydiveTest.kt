@@ -448,6 +448,50 @@ class SkydiveLiveTest {
         live.close(); scope.cancel(); server.shutdown()
     }
 
+    @Test fun turnBoundariesReleaseKeysAndDiscardUnfinishedDrags() = runBlocking {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"session":{"id":"s"},"transport":{"sdp":"a"}}"""))
+        server.start()
+        val link = Link()
+        val screen = FakeScreen()
+        val port = object : SkydivePort {
+            override val http = OkHttpClient()
+            override suspend fun credentials(fresh: Boolean) = SkydiveCredentials("t", "a")
+            override suspend fun open(): SkydiveLink = link
+        }
+        val live = SkydiveLive(port, screen, this, url = server.url("/sd").toString(), quietMs = 100)
+        var seq = 0
+        suspend fun command(cmd: String) {
+            val id = "op_${++seq}"
+            link.messages.send("""{"type":"computer.commands","updates":[{"op":"ready","command_id":"$id","command":$cmd}]}""")
+            kotlinx.coroutines.withTimeout(3000) { while (id !in link.sent.last()) kotlinx.coroutines.yield() }
+        }
+        try {
+            assertTrue(live.start())
+            live.say("start")
+            command("""{"type":"computer.hold","key":"shift"}""")
+            live.stop()
+            live.say("type")
+            command("""{"type":"computer.press","key":"a"}""")
+            assertEquals(listOf("type null null a"), screen.calls)
+
+            command("""{"type":"computer.drag"}""")
+            live.pause()
+            live.resume("continue")
+            command("""{"type":"computer.release"}""")
+            assertEquals(1, screen.calls.size)
+
+            command("""{"type":"computer.hold","key":"shift"}""")
+            kotlinx.coroutines.withTimeout(3000) { live.state.first { it == SkydiveLive.State.Idle(done = true) } }
+            live.say("again")
+            command("""{"type":"computer.press","key":"b"}""")
+            assertEquals("type null null b", screen.calls.last())
+        } finally {
+            live.close()
+            server.shutdown()
+        }
+    }
+
     /**
      * 取令牌时要刷新,刷新遇上断网、令牌接口 5xx 这类不是「要重新登录」的失败:按连不上处理(Ended/Failed、带着原因),
      * 不能让异常从 start() 飞出去——实时操控页的 connect 协程没有异常处理器,飞出去就是崩溃(任务那条路外面有 ToolDispatcher 兜着)。

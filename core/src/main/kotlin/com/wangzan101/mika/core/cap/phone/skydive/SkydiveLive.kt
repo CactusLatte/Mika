@@ -94,6 +94,7 @@ class SkydiveLive(
     fun stop() {
         if (_state.value is State.Ended) return
         stopped = true
+        conn?.driver?.letGo()
         _pointer.value = null
         _step.value = null
         _state.value = State.Idle(stopped = true)
@@ -103,6 +104,7 @@ class SkydiveLive(
     fun pause() {
         if (_state.value is State.Ended) return
         paused = true
+        conn?.driver?.letGo()
         _pointer.value = null
         _state.value = State.Paused
     }
@@ -156,6 +158,7 @@ class SkydiveLive(
     }
 
     private fun finishedTurn() {
+        conn?.driver?.letGo()
         _pointer.value = null
         _step.value = null
         _state.value = State.Idle(done = true)
