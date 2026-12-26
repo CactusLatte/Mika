@@ -76,14 +76,18 @@ internal object ScreenReader {
             var ref: String? = null
             var fallbackText: String? = null
             var clippedBounds = listOf(0, 0, 0, 0)
+            var onScreen = false
             if (visible) {
                 fallbackText = fallbackTextOf(n, fallback, secret)
                 n.getBoundsInScreen(rect)
                 hash = mixNode(hash, n, rect, fallbackText, secret)
                 if (secret) password = true
                 val own = ownLabelWith(n, fallbackText, secret)
-                own?.let(texts::add)
                 clip(rect, width, height)
+                // 裁到屏幕内后面积为 0 的节点(整个在屏幕外、或被裁掉)不在当前画面上:
+                // 它的字不进 texts、节点不进窗口树(子节点照常往下收),免得模型以为画面上有这些字
+                onScreen = hasArea(rect.left, rect.top, rect.right, rect.bottom)
+                if (onScreen) own?.let(texts::add)
                 clippedBounds = listOf(normalize(rect.left, width), normalize(rect.top, height),
                     normalize(rect.right, width), normalize(rect.bottom, height))
                 val usable = rect.width() >= MIN_SIZE && rect.height() >= MIN_SIZE
@@ -126,7 +130,7 @@ internal object ScreenReader {
             val children = buildList {
                 for (i in 0 until n.childCount) n.getChild(i)?.let { addAll(visit(it, depth + 1, childrenInList)) }
             }
-            if (!visible) return children
+            if (!visible || !onScreen) return children
             return listOf(UiTreeNode(
                 role = roleOf(n), bounds = clippedBounds, ref = ref,
                 text = if (secret) null else (n.text?.toString()?.takeUnless { it.isBlank() } ?: fallbackText),
@@ -211,6 +215,9 @@ internal object ScreenReader {
     }
 
     private fun inList(n: AccessibilityNodeInfo): Boolean = n.ancestors(MAX_DEPTH).any(::isList)
+
+    /** 裁剪后的框还有面积(宽、高都大于 0)才算在当前画面上;元素表另外要求 [MIN_SIZE],不受这里影响。 */
+    internal fun hasArea(left: Int, top: Int, right: Int, bottom: Int): Boolean = right > left && bottom > top
 
     private fun clip(rect: Rect, width: Int, height: Int) {
         if (!rect.intersect(0, 0, width, height)) rect.setEmpty()
