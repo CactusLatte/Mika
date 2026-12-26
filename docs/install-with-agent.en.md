@@ -348,7 +348,7 @@ Tell the user:
 
 - After unplugging and replugging the cable (or after adb restarts), `adb forward tcp:8765 tcp:8765` has to be run again. The token stays the same.
 - After a phone restart USB mode is off. Run the command in 1 again; the token changes then, so the MCP configuration needs the new one.
-- To turn it off: `adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh off`, the "Connect through USB" switch in Mika's Settings › Use from other AIs › Other ways to connect, or "Turn off" on the notification. The old token stops working at once.
+- To turn it off: `adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh off`, the "Connect through USB" switch in Mika's Settings › Use from other AIs › Other ways to connect. The old token stops working at once.
 
 ## Troubleshooting
 
