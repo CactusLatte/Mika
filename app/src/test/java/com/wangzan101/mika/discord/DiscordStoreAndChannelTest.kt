@@ -15,6 +15,7 @@ import com.wangzan101.mika.core.run.SendOutcome
 import com.wangzan101.mika.channel.ChannelGroupPolicy
 import com.wangzan101.mika.channel.groupPeer
 import com.wangzan101.mika.settings.KeyCipher
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -404,8 +405,9 @@ class DiscordStoreAndChannelTest {
 
     private val stranger = DiscordUser("stranger", "bob")
 
-    private fun guild(id: String, author: DiscordUser, text: String, image: Boolean = false) =
-        dm(id, text, image = image).copy(channelId = "chan1", guildId = "guild1", author = author)
+    private fun guild(id: String, author: DiscordUser, text: String, image: Boolean = false, stickers: Boolean = false) =
+        dm(id, text, image = image).copy(channelId = "chan1", guildId = "guild1", author = author,
+            stickers = if (stickers) listOf(JsonPrimitive("sticker1")) else emptyList())
 
     @Test fun guildMessagesAreIgnoredAndNotSavedWhileTogglesAreOff() = runTest {
         val h = harness()
@@ -451,6 +453,17 @@ class DiscordStoreAndChannelTest {
         h.channel.handleIncoming(guild("g3", owner, "<@bot1>", image = true))
         assertEquals(1, h.received.size)
         assertTrue((h.received[0] as ChannelInput.Text).text.contains("/workspace/inbox/discord_g3.png"))
+    }
+
+    /** 群里「@Mika + 一个贴纸」:贴纸不在 attachments 里,不能当成只 @ 了一下忽略——和 Telegram 一样回「暂不支持」;只 @ 了一下照旧忽略。 */
+    @Test fun aStickerMentionInTheGroupGetsTheUnsupportedNotice() = runTest {
+        val h = harness()
+        h.store.groups.set(ChannelGroupPolicy(allowGroupMentions = true))
+        h.channel.handleIncoming(guild("g1", owner, "<@bot1>", stickers = true))
+        assertTrue(h.received.isEmpty())
+        assertEquals("这类消息暂不支持，请发文字或图片。", h.notices.single().text)
+        h.channel.handleIncoming(guild("g2", owner, "<@bot1>"))
+        assertEquals(1, h.notices.size)
     }
 
     @Test fun groupRepliesGoToTheGuildChannel() = runTest {

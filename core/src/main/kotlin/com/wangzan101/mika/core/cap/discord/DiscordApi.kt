@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -75,6 +76,8 @@ data class DiscordMessage(
     val author: DiscordUser,
     val content: String = "",
     val attachments: List<DiscordAttachment> = emptyList(),
+    /** 贴纸不在 [attachments] 里(协议单独放一个数组);只看有没有,内容不进任务。 */
+    val stickers: List<JsonElement> = emptyList(),
     @SerialName("referenced_message") val referencedMessage: DiscordReferencedMessage? = null,
 )
 
